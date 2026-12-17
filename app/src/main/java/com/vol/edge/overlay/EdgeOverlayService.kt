@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -29,6 +30,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import com.vol.edge.R
 import com.vol.edge.audio.AudioStreamType
@@ -78,6 +81,16 @@ class EdgeOverlayService : Service() {
     private var panelComposeView: ComposeView? = null
     private var volumeChangeObserver: VolumeChangeObserver? = null
     private var panelStreams by mutableStateOf<Map<AudioStreamType, StreamVolumeState>>(emptyMap())
+
+    /**
+     * Uptime of the last ACTION_OUTSIDE dismissal. A tap on the handle while
+     * the panel is open also produces ACTION_OUTSIDE, so the tap handler must
+     * not immediately reopen the panel it just dismissed.
+     */
+    private var lastOutsideDismissUptimeMs: Long = 0L
+
+    /** Current IME inset in px, mirrored from the handle's window insets. */
+    private var imeBottomInsetPx: Int = 0
 
     private val pillRemovalRunnable = Runnable { removePill() }
     private val panelDismissRunnable = Runnable { dismissPanel() }
@@ -173,7 +186,17 @@ class EdgeOverlayService : Service() {
         handle.onDragStart = { showPill(handle, isRight) }
         handle.onVolumeStep = { stepDelta -> adjustMediaVolume(stepDelta) }
         handle.onDragEnd = { schedulePillRemoval() }
-        handle.onTap = { showPanel(handle, isRight) }
+        handle.onTap = { togglePanel(handle, isRight) }
+        // Overlay windows do not track the IME by default; mirroring the inset
+        // here lets the handle move above the keyboard instead of hiding under it.
+        ViewCompat.setOnApplyWindowInsetsListener(handle) { _, insets ->
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            if (imeBottom != imeBottomInsetPx) {
+                imeBottomInsetPx = imeBottom
+                repositionHandlesInPlace()
+            }
+            insets
+        }
         addOverlayView(handle, handleLayoutParams(isRight, settings))
         return handle
     }
@@ -192,13 +215,39 @@ class EdgeOverlayService : Service() {
         return overlayParams(
             width = width,
             height = height,
+            // FLAG_LAYOUT_NO_LIMITS is deliberately omitted: it stops the
+            // window from receiving window insets, and the handle needs the
+            // IME inset to dodge the keyboard. FLAG_LAYOUT_IN_SCREEN still
+            // keeps it positioned in full-screen coordinates like safeBounds().
             flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
             x = if (isRight) safe.right - width else safe.left
             y = top
+        }
+    }
+
+    /**
+     * Re-applies the vertical position to the live handles after the IME inset
+     * changed, without rebuilding the views (a rebuild would drop their state).
+     */
+    private fun repositionHandlesInPlace() {
+        val safe = safeBounds()
+        val height = dp(settings.handleHeightDp)
+        val maxTop = (safe.bottom - height).coerceAtLeast(safe.top)
+        val top = (safe.top + (safe.height - height) * settings.verticalPositionPercent)
+            .roundToInt()
+            .coerceIn(safe.top, maxTop)
+        listOfNotNull(leftHandle, rightHandle).forEach { handle ->
+            val params = handle.layoutParams as? WindowManager.LayoutParams ?: return@forEach
+            if (params.y == top) return@forEach
+            params.y = top
+            try {
+                windowManager.updateViewLayout(handle, params)
+            } catch (_: IllegalArgumentException) {
+                // The window may have been removed between inset delivery and this update.
+            }
         }
     }
 
@@ -251,6 +300,19 @@ class EdgeOverlayService : Service() {
         miniPill?.updateVolume(state.percent, state.isMuted)
     }
 
+    private fun togglePanel(handle: EdgeHandleView, isRight: Boolean) {
+        if (panelContainer != null) {
+            dismissPanel()
+            return
+        }
+        // The ACTION_OUTSIDE that just dismissed the panel came from this very
+        // tap, so reopening within the debounce window would make it a no-op.
+        if (SystemClock.uptimeMillis() - lastOutsideDismissUptimeMs <= TAP_TOGGLE_DEBOUNCE_MS) {
+            return
+        }
+        showPanel(handle, isRight)
+    }
+
     private fun showPanel(handle: EdgeHandleView, isRight: Boolean) {
         dismissPanel()
         // A drag pill left behind would peek out from under the panel.
@@ -281,6 +343,7 @@ class EdgeOverlayService : Service() {
             // itself never sees that event, so the container handles dismissal.
             setOnTouchListener { _, event ->
                 if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                    lastOutsideDismissUptimeMs = SystemClock.uptimeMillis()
                     requestPanelDismiss()
                     true
                 } else {
@@ -392,6 +455,9 @@ class EdgeOverlayService : Service() {
         removeViewSafe(leftHandle)
         rightHandle = null
         leftHandle = null
+        // No handle left to receive IME insets; drop the stale value so the pill
+        // and panel are not positioned as if the keyboard were still open.
+        imeBottomInsetPx = 0
     }
 
     private fun removeViewSafe(view: View?) {
@@ -461,7 +527,11 @@ class EdgeOverlayService : Service() {
             left = insets.left,
             top = insets.top,
             right = bounds.width() - insets.right,
-            bottom = bounds.height() - insets.bottom,
+            // The IME inset is mirrored from the handle window because
+            // currentWindowMetrics does not report the keyboard; clamping keeps
+            // the rectangle valid if the keyboard is taller than the screen area.
+            bottom = (bounds.height() - maxOf(insets.bottom, imeBottomInsetPx))
+                .coerceAtLeast(insets.top),
             rightInset = insets.right,
         )
     }
@@ -538,6 +608,7 @@ class EdgeOverlayService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val PILL_AUTO_HIDE_MS = 1000L
         private const val PANEL_GAP_DP = 8
+        private const val TAP_TOGGLE_DEBOUNCE_MS = 250L
 
         /** Starts the overlay foreground service. */
         fun start(context: Context) {
