@@ -42,6 +42,10 @@ app/src/main/java/com/vol/edge/
 - **Functions**: `camelCase` verb-first (`adjustMediaVolume`, `updateExclusionRects`, `dismissPanel`). `@Composable` functions returning `Unit` use `PascalCase` nouns (`FloatingVolumePanel`, `SettingsScreen`).
 - **Variables & Constants**: `camelCase` for properties/locals; `UPPER_SNAKE_CASE` for `const val`; private backing state prefixed with `_` (e.g., `_settings`).
 
+## Language Convention
+- **Code, Comments, Docs, and Commit Messages**: Always write in clear, idiomatic **English** (identifiers, KDoc, inline comments, `docs/*.md`, `AGENTS.md`, git commit messages).
+- **User Interaction**: Always communicate with the user in **Indonesian** (Bahasa Indonesia).
+
 ## Comment Convention
 - Explain **why** (especially Android OS quirks such as the 200dp `setSystemGestureExclusionRects` cap, `FLAG_WATCH_OUTSIDE_TOUCH`, DND `SecurityException`, or `specialUse` FGS rules), never narrate obvious *what*.
 - Add concise KDoc (`/** ... */`) on public classes and non-obvious public functions.
