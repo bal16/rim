@@ -4,7 +4,7 @@
 | Phase | Scope | Implementer (OpenCode) | Build (`assembleDebug`) | Reviewer (Hydrogen) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 1 | Pure-Kotlin Project Scaffold & Manifest | Done (`subq-savant-1.4-free`) | Pass (`assembleDebug`) | Pass (0 High/Med, 3 Low) | Done |
-| Phase 2 | DataStore Settings & `VolumeController` | Pending | Pending | Pending | Pending |
+| Phase 2 | DataStore Settings & `VolumeController` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (0 High/Med, 4 Low) | Done |
 | Phase 3 | `EdgeHandleView` & `MiniVolumePillView` | Pending | Pending | Pending | Pending |
 | Phase 4 | On-Demand `FloatingVolumePanel` & `EdgeOverlayService` | Pending | Pending | Pending | Pending |
 | Phase 5 | `MainActivity` Settings & Onboarding UI | Pending | Pending | Pending | Pending |
@@ -22,10 +22,12 @@
 > **Hydrogen Review Notes (Phase 1 — Pass):** 0 High/Medium issues; 3 Low polish items deferred to Phase 5 (`values-night/themes.xml` dark splash, `ui-tooling` debug dependency, `enableEdgeToEdge()` for API 31–34).
 
 ## Phase 2: DataStore Settings & `VolumeController`
-- [ ] `EdgeSide` & `EdgeSettings` data model
-- [ ] `SettingsRepository` backed by Jetpack DataStore Preferences
-- [ ] `VolumeController` & `VolumeChangeObserver` (`AudioManager`, DND-safe ringer/notification handling)
-- [ ] Unit tests (`./gradlew testDebugUnitTest`) + Hydrogen review
+- [x] `EdgeSide` & `EdgeSettings` data model
+- [x] `SettingsRepository` backed by Jetpack DataStore Preferences
+- [x] `VolumeController` & `VolumeChangeObserver` (`AudioManager`, DND-safe ringer/notification handling)
+- [x] Unit tests (`./gradlew testDebugUnitTest`) + Hydrogen review
+
+> **Hydrogen Review Notes (Phase 2 — Pass):** 0 High/Medium issues; 4 Low notes (`StreamVolumeState` sharing `AudioStreamType.kt`, `Float.NaN` guard, `Settings.System` observer scope, `IOException` test coverage).
 
 ## Phase 3: `EdgeHandleView` & `MiniVolumePillView`
 - [ ] `EdgeHandleView` (vertical drag vs tap state machine, `setSystemGestureExclusionRects <= 200dp`, haptic ticks)
