@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws the real UI; this platform theme only covers the window
+         before setContent runs (and the overlay service's window defaults). -->
+    <style name="Theme.EdgeVol" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
