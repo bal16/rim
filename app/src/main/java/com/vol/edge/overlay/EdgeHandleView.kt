@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import androidx.core.view.ViewCompat
 import com.vol.edge.overlay.EdgeGestureTracker.GestureEvent
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -33,6 +34,9 @@ class EdgeHandleView(
     var onVolumeStep: ((Int) -> Unit)? = null
     var onDragEnd: (() -> Unit)? = null
     var onTap: (() -> Unit)? = null
+    var onRepositionStart: (() -> Unit)? = null
+    var onRepositionMove: ((rawX: Float, rawY: Float) -> Unit)? = null
+    var onRepositionEnd: ((rawX: Float, rawY: Float) -> Unit)? = null
 
     private val touchSlopPx = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
     private val gestureTracker = EdgeGestureTracker(
@@ -52,6 +56,18 @@ class EdgeHandleView(
     private var isRightEdge = true
     private var handleOpacity = 0f
     private var hapticsEnabled = true
+
+    private var isRepositioning = false
+    private var downX = 0f
+    private var downY = 0f
+    private val longPressRunnable = Runnable {
+        if (!isPressed) return@Runnable
+        isRepositioning = true
+        gestureTracker.onCancel()
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        onRepositionStart?.invoke()
+        invalidate()
+    }
 
     /**
      * Applies user settings without rebuilding the view.
@@ -98,8 +114,12 @@ class EdgeHandleView(
 
         val effectiveOpacity =
             if (isPressed) handleOpacity + PRESSED_OPACITY_BOOST else handleOpacity
+        // Keep the handle visible while it is being dragged even if the user
+        // configured 0% opacity, otherwise there is nothing to aim with.
+        val drawOpacity =
+            if (isRepositioning) maxOf(effectiveOpacity, REPOSITION_HIGHLIGHT_OPACITY) else effectiveOpacity
         handlePaint.color = accentColor
-        handlePaint.alpha = (effectiveOpacity * 255).roundToInt().coerceIn(0, 255)
+        handlePaint.alpha = (drawOpacity * 255).roundToInt().coerceIn(0, 255)
         pillPath.reset()
         pillRect.set(0f, 0f, width.toFloat(), height.toFloat())
         pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW)
@@ -110,21 +130,49 @@ class EdgeHandleView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 isPressed = true
+                downX = event.x
+                downY = event.y
+                postDelayed(longPressRunnable, REPOSITION_LONG_PRESS_MS)
                 invalidate()
                 gestureTracker.onDown(event.x, event.y, event.eventTime)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                if (isRepositioning) {
+                    onRepositionMove?.invoke(event.rawX, event.rawY)
+                    return true
+                }
+                // Once the finger travels past touch slop this is a drag, not a
+                // long press, so the pending reposition must be cancelled.
+                if (hypot(event.x - downX, event.y - downY) > touchSlopPx) {
+                    removeCallbacks(longPressRunnable)
+                }
                 dispatchEvents(gestureTracker.onMove(event.x, event.y))
                 return true
             }
             MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
+                if (isRepositioning) {
+                    isRepositioning = false
+                    isPressed = false
+                    invalidate()
+                    onRepositionEnd?.invoke(event.rawX, event.rawY)
+                    return true
+                }
                 isPressed = false
                 invalidate()
                 gestureTracker.onUp(event.eventTime)?.let(::dispatchEvent)
                 return true
             }
             MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
+                if (isRepositioning) {
+                    isRepositioning = false
+                    isPressed = false
+                    invalidate()
+                    onRepositionEnd?.invoke(event.rawX, event.rawY)
+                    return true
+                }
                 isPressed = false
                 invalidate()
                 gestureTracker.onCancel()?.let(::dispatchEvent)
@@ -132,6 +180,12 @@ class EdgeHandleView(
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    override fun onDetachedFromWindow() {
+        // A pending long press would otherwise fire against a dead window.
+        removeCallbacks(longPressRunnable)
+        super.onDetachedFromWindow()
     }
 
     override fun performClick(): Boolean {
@@ -189,5 +243,7 @@ class EdgeHandleView(
         const val MAX_HANDLE_OPACITY = 0.6f
         const val PRESSED_OPACITY_BOOST = 0.2f
         const val DEFAULT_STEP_DISTANCE_DP = 16f
+        const val REPOSITION_LONG_PRESS_MS = 450L
+        const val REPOSITION_HIGHLIGHT_OPACITY = 0.55f
     }
 }

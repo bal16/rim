@@ -187,6 +187,15 @@ class EdgeOverlayService : Service() {
         handle.onVolumeStep = { stepDelta -> adjustMediaVolume(stepDelta) }
         handle.onDragEnd = { schedulePillRemoval() }
         handle.onTap = { togglePanel(handle, isRight) }
+        handle.onRepositionStart = {
+            // The slider and pill would lag behind a handle that jumps sides.
+            dismissPanel()
+            removePill()
+        }
+        handle.onRepositionMove = { rawX, rawY -> moveHandleLive(handle, isRight, rawX, rawY) }
+        handle.onRepositionEnd = { rawX, rawY ->
+            finishHandleReposition(handle, isRight, rawX, rawY)
+        }
         // Overlay windows do not track the IME by default; mirroring the inset
         // here lets the handle move above the keyboard instead of hiding under it.
         ViewCompat.setOnApplyWindowInsetsListener(handle) { _, insets ->
@@ -247,6 +256,72 @@ class EdgeOverlayService : Service() {
                 windowManager.updateViewLayout(handle, params)
             } catch (_: IllegalArgumentException) {
                 // The window may have been removed between inset delivery and this update.
+            }
+        }
+    }
+
+    /**
+     * Moves the handle with the finger during a long-press reposition, clamping
+     * it to the safe area and snapping it to the nearest edge when only one
+     * handle is configured.
+     */
+    private fun moveHandleLive(
+        handle: EdgeHandleView,
+        defaultIsRight: Boolean,
+        rawX: Float,
+        rawY: Float,
+    ) {
+        val safe = safeBounds()
+        val params = handle.layoutParams as? WindowManager.LayoutParams ?: return
+        val maxTop = (safe.bottom - handle.height).coerceAtLeast(safe.top)
+        val newY = (rawY - handle.height / 2f).roundToInt().coerceIn(safe.top, maxTop)
+        if (settings.edgeSide != EdgeSide.BOTH) {
+            val targetRight = rawX >= windowManager.currentWindowMetrics.bounds.width() / 2f
+            params.gravity = Gravity.TOP or (if (targetRight) Gravity.RIGHT else Gravity.LEFT)
+            // With RIGHT gravity x is measured from the right edge, so the
+            // system inset (not the usable right edge) is the anchor.
+            params.x = if (targetRight) safe.rightInset else safe.left
+        }
+        params.y = newY
+        try {
+            windowManager.updateViewLayout(handle, params)
+        } catch (_: IllegalArgumentException) {
+            // The window may have been removed between the touch and this update.
+        }
+    }
+
+    /**
+     * Persists the position reached at the end of a long-press reposition so
+     * the handle stays where the user dropped it after the next rebuild.
+     */
+    private fun finishHandleReposition(
+        handle: EdgeHandleView,
+        defaultIsRight: Boolean,
+        rawX: Float,
+        rawY: Float,
+    ) {
+        // Re-run the move so the stored value comes from the clamped position.
+        moveHandleLive(handle, defaultIsRight, rawX, rawY)
+        val safe = safeBounds()
+        val finalY = (handle.layoutParams as? WindowManager.LayoutParams)?.y ?: return
+        val availableRange = (safe.bottom - safe.top - handle.height).coerceAtLeast(1)
+        val newPercent = ((finalY - safe.top).toFloat() / availableRange)
+            .coerceIn(
+                EdgeSettings.VERTICAL_POSITION_PERCENT_MIN,
+                EdgeSettings.VERTICAL_POSITION_PERCENT_MAX,
+            )
+        serviceScope.launch {
+            settingsRepository.updateVerticalPositionPercent(newPercent)
+            if (settings.edgeSide != EdgeSide.BOTH) {
+                val targetSide =
+                    if (rawX >= windowManager.currentWindowMetrics.bounds.width() / 2f) {
+                        EdgeSide.RIGHT
+                    } else {
+                        EdgeSide.LEFT
+                    }
+                if (settings.edgeSide != targetSide) {
+                    settingsRepository.updateEdgeSide(targetSide)
+                }
             }
         }
     }
