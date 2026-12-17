@@ -9,6 +9,7 @@ package com.vol.edge.data
 data class EdgeSettings(
     val enabled: Boolean = DEFAULT_ENABLED,
     val edgeSide: EdgeSide = DEFAULT_EDGE_SIDE,
+    val handleStyle: HandleStyle = DEFAULT_HANDLE_STYLE,
     val verticalPositionPercent: Float = DEFAULT_VERTICAL_POSITION_PERCENT,
     val handleHeightDp: Int = DEFAULT_HANDLE_HEIGHT_DP,
     val handleWidthDp: Int = DEFAULT_HANDLE_WIDTH_DP,
@@ -44,7 +45,7 @@ data class EdgeSettings(
         const val HANDLE_WIDTH_DP_MIN = 12
         const val HANDLE_WIDTH_DP_MAX = 28
         const val HANDLE_OPACITY_MIN = 0.0f
-        const val HANDLE_OPACITY_MAX = 0.60f
+        const val HANDLE_OPACITY_MAX = 1.0f
         const val DRAG_SENSITIVITY_DP_PER_STEP_MIN = 8
         const val DRAG_SENSITIVITY_DP_PER_STEP_MAX = 32
         const val AUTO_DISMISS_MS_MIN = 1500L
@@ -52,6 +53,7 @@ data class EdgeSettings(
 
         const val DEFAULT_ENABLED = false
         val DEFAULT_EDGE_SIDE = EdgeSide.RIGHT
+        val DEFAULT_HANDLE_STYLE = HandleStyle.PILL
         const val DEFAULT_VERTICAL_POSITION_PERCENT = 0.45f
         const val DEFAULT_HANDLE_HEIGHT_DP = 96
         const val DEFAULT_HANDLE_WIDTH_DP = 18

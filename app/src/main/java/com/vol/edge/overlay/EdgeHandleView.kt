@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import androidx.core.view.ViewCompat
+import com.vol.edge.data.HandleStyle
 import com.vol.edge.overlay.EdgeGestureTracker.GestureEvent
 import kotlin.math.hypot
 import kotlin.math.min
@@ -22,8 +23,8 @@ import kotlin.math.roundToInt
  * Always-on edge handle that owns the 24/7 overlay surface.
  *
  * Deliberately a plain [View]: it stays attached day and night, so it must not
- * carry Compose's composition and recomposition overhead. It only draws a subtle
- * pill and forwards gestures from [EdgeGestureTracker].
+ * carry Compose's composition and recomposition overhead. It only draws a
+ * lightweight handle template and forwards gestures from [EdgeGestureTracker].
  */
 class EdgeHandleView(
     context: Context,
@@ -48,12 +49,23 @@ class EdgeHandleView(
     private val accentColor = resolveThemeColor(android.R.attr.colorAccent, Color.LTGRAY)
 
     private val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val gripPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
     private val cornerRadii = FloatArray(8)
     // Reused across frames so onDraw never allocates.
     private val pillPath = Path()
     private val pillRect = RectF()
 
+    private val thinLineWidthPx = dp(THIN_LINE_WIDTH_DP)
+    private val edgeTabWidthPx = dp(EDGE_TAB_WIDTH_DP)
+    private val gripStrokeWidthPx = dp(GRIP_STROKE_WIDTH_DP)
+    private val gripLengthPx = dp(GRIP_LENGTH_DP)
+    private val gripSpacingPx = dp(GRIP_SPACING_DP)
+
     private var isRightEdge = true
+    private var handleStyle = HandleStyle.PILL
     private var handleOpacity = 0f
     private var hapticsEnabled = true
 
@@ -72,18 +84,20 @@ class EdgeHandleView(
     /**
      * Applies user settings without rebuilding the view.
      *
-     * [opacity] is clamped to the documented 0..0.6 window so a stray DataStore
-     * value can never make the handle fully block content underneath it.
+     * [opacity] is clamped to the documented 0..1 window; [handleStyle] picks the
+     * template drawn by [onDraw].
      */
     fun applyAppearance(
         isRightEdge: Boolean,
         opacity: Float,
         hapticsEnabled: Boolean,
         stepDistancePx: Float,
+        handleStyle: HandleStyle = HandleStyle.PILL,
     ) {
         this.isRightEdge = isRightEdge
         this.handleOpacity = opacity.coerceIn(0f, MAX_HANDLE_OPACITY)
         this.hapticsEnabled = hapticsEnabled
+        this.handleStyle = handleStyle
         gestureTracker.updateConfig(touchSlopPx, stepDistancePx)
         invalidate()
     }
@@ -97,9 +111,93 @@ class EdgeHandleView(
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
 
-        // Only the inner side is rounded, so the pill reads as attached to the
-        // screen edge instead of floating next to it.
-        val innerRadius = min(width, height) / 2f
+        val pressedOpacity =
+            if (isPressed) handleOpacity + PRESSED_OPACITY_BOOST else handleOpacity
+        // GHOST is invisible at idle and only glows while the user interacts.
+        val styleOpacity = if (handleStyle == HandleStyle.GHOST) {
+            if (isPressed || isRepositioning) {
+                maxOf(pressedOpacity, PRESSED_OPACITY_BOOST)
+            } else {
+                0f
+            }
+        } else {
+            pressedOpacity
+        }
+        // Repositioning must stay visible even at 0% opacity or in GHOST mode.
+        val drawOpacity =
+            if (isRepositioning) maxOf(styleOpacity, REPOSITION_HIGHLIGHT_OPACITY) else styleOpacity
+        val alpha = (drawOpacity * 255).roundToInt().coerceIn(0, 255)
+        if (alpha == 0) return
+
+        when (handleStyle) {
+            HandleStyle.THIN_LINE -> drawThinLine(canvas, alpha)
+            HandleStyle.EDGE_TAB -> drawEdgeTab(canvas, alpha)
+            HandleStyle.PILL, HandleStyle.GHOST -> drawPill(canvas, alpha)
+        }
+    }
+
+    /** Edge-attached rounded pill: the original handle look. */
+    private fun drawPill(canvas: Canvas, alpha: Int) {
+        setCornerRadii(min(width, height) / 2f)
+        handlePaint.color = accentColor
+        handlePaint.alpha = alpha
+        pillPath.reset()
+        pillRect.set(0f, 0f, width.toFloat(), height.toFloat())
+        pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW)
+        canvas.drawPath(pillPath, handlePaint)
+    }
+
+    /**
+     * Sleek bar flush with the screen edge. The window keeps its full width as
+     * the touch target; only the painted part shrinks.
+     */
+    private fun drawThinLine(canvas: Canvas, alpha: Int) {
+        val lineWidth = min(width.toFloat(), thinLineWidthPx)
+        val left = if (isRightEdge) width - lineWidth else 0f
+        setCornerRadii(lineWidth / 2f)
+        handlePaint.color = accentColor
+        handlePaint.alpha = alpha
+        pillPath.reset()
+        pillRect.set(left, 0f, left + lineWidth, height.toFloat())
+        pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW)
+        canvas.drawPath(pillPath, handlePaint)
+    }
+
+    /** Samsung Edge Panel-style tab with three grip lines, no per-frame allocation. */
+    private fun drawEdgeTab(canvas: Canvas, alpha: Int) {
+        val tabWidth = min(width.toFloat(), edgeTabWidthPx)
+        val left = if (isRightEdge) width - tabWidth else 0f
+        setCornerRadii(tabWidth / 2f)
+
+        handlePaint.color = accentColor
+        handlePaint.alpha = (alpha * EDGE_TAB_FILL_ALPHA).roundToInt().coerceIn(0, 255)
+        pillPath.reset()
+        pillRect.set(left, 0f, left + tabWidth, height.toFloat())
+        pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW)
+        canvas.drawPath(pillPath, handlePaint)
+
+        gripPaint.color = accentColor
+        gripPaint.alpha = alpha
+        gripPaint.strokeWidth = gripStrokeWidthPx
+        val centerX = left + tabWidth / 2f
+        val centerY = height / 2f
+        val half = gripLengthPx / 2f
+        if (height >= width) {
+            canvas.drawLine(centerX - half, centerY - gripSpacingPx, centerX + half, centerY - gripSpacingPx, gripPaint)
+            canvas.drawLine(centerX - half, centerY, centerX + half, centerY, gripPaint)
+            canvas.drawLine(centerX - half, centerY + gripSpacingPx, centerX + half, centerY + gripSpacingPx, gripPaint)
+        } else {
+            canvas.drawLine(centerX - gripSpacingPx, centerY - half, centerX - gripSpacingPx, centerY + half, gripPaint)
+            canvas.drawLine(centerX, centerY - half, centerX, centerY + half, gripPaint)
+            canvas.drawLine(centerX + gripSpacingPx, centerY - half, centerX + gripSpacingPx, centerY + half, gripPaint)
+        }
+    }
+
+    /**
+     * Rounds only the inner side so the handle reads as attached to the screen
+     * edge instead of floating next to it.
+     */
+    private fun setCornerRadii(innerRadius: Float) {
         if (isRightEdge) {
             cornerRadii[0] = innerRadius; cornerRadii[1] = innerRadius
             cornerRadii[2] = 0f; cornerRadii[3] = 0f
@@ -111,19 +209,6 @@ class EdgeHandleView(
             cornerRadii[4] = innerRadius; cornerRadii[5] = innerRadius
             cornerRadii[6] = 0f; cornerRadii[7] = 0f
         }
-
-        val effectiveOpacity =
-            if (isPressed) handleOpacity + PRESSED_OPACITY_BOOST else handleOpacity
-        // Keep the handle visible while it is being dragged even if the user
-        // configured 0% opacity, otherwise there is nothing to aim with.
-        val drawOpacity =
-            if (isRepositioning) maxOf(effectiveOpacity, REPOSITION_HIGHLIGHT_OPACITY) else effectiveOpacity
-        handlePaint.color = accentColor
-        handlePaint.alpha = (drawOpacity * 255).roundToInt().coerceIn(0, 255)
-        pillPath.reset()
-        pillRect.set(0f, 0f, width.toFloat(), height.toFloat())
-        pillPath.addRoundRect(pillRect, cornerRadii, Path.Direction.CW)
-        canvas.drawPath(pillPath, handlePaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -240,10 +325,16 @@ class EdgeHandleView(
     private companion object {
         // Android caps per-edge gesture exclusion at 200dp; asking for more is pointless.
         const val MAX_EXCLUSION_HEIGHT_DP = 200f
-        const val MAX_HANDLE_OPACITY = 0.6f
+        const val MAX_HANDLE_OPACITY = 1.0f
         const val PRESSED_OPACITY_BOOST = 0.2f
         const val DEFAULT_STEP_DISTANCE_DP = 16f
         const val REPOSITION_LONG_PRESS_MS = 450L
         const val REPOSITION_HIGHLIGHT_OPACITY = 0.55f
+        const val THIN_LINE_WIDTH_DP = 3.5f
+        const val EDGE_TAB_WIDTH_DP = 10f
+        const val GRIP_STROKE_WIDTH_DP = 1f
+        const val GRIP_LENGTH_DP = 5f
+        const val GRIP_SPACING_DP = 3f
+        const val EDGE_TAB_FILL_ALPHA = 0.45f
     }
 }

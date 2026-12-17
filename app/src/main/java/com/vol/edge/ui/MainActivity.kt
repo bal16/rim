@@ -1,12 +1,10 @@
 package com.vol.edge.ui
 
-import android.Manifest
 import android.app.ForegroundServiceStartNotAllowedException
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -25,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -63,14 +60,7 @@ private fun SettingsRoute() {
     val settings by repository.settings.collectAsState(initial = EdgeSettings())
 
     var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-    var hasNotificationPermission by remember {
-        mutableStateOf(notificationPermissionGranted(context))
-    }
     var resumeCount by remember { mutableIntStateOf(0) }
-
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted -> hasNotificationPermission = granted }
 
     val overlayPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -81,7 +71,6 @@ private fun SettingsRoute() {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasOverlayPermission = Settings.canDrawOverlays(context)
-                hasNotificationPermission = notificationPermissionGranted(context)
                 resumeCount++
             }
         }
@@ -101,7 +90,6 @@ private fun SettingsRoute() {
     SettingsScreen(
         settings = settings,
         hasOverlayPermission = hasOverlayPermission,
-        hasNotificationPermission = hasNotificationPermission,
         onRequestOverlayPermission = {
             overlayPermissionLauncher.launch(
                 Intent(
@@ -110,11 +98,6 @@ private fun SettingsRoute() {
                 ),
             )
         },
-        onRequestNotificationPermission = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        },
         onToggleEnabled = { enabled ->
             scope.launch {
                 repository.updateEnabled(enabled)
@@ -122,6 +105,7 @@ private fun SettingsRoute() {
             }
         },
         onSelectEdgeSide = { side -> scope.launch { repository.updateEdgeSide(side) } },
+        onSelectHandleStyle = { style -> scope.launch { repository.updateHandleStyle(style) } },
         onVerticalPositionChange = { percent ->
             scope.launch { repository.updateVerticalPositionPercent(percent) }
         },
@@ -149,15 +133,31 @@ private fun SettingsRoute() {
         onStartOnBootChange = { enabled ->
             scope.launch { repository.updateStartOnBoot(enabled) }
         },
+        onOpenNotificationChannelSettings = {
+            openNotificationChannelSettings(context)
+        },
     )
 }
 
-private fun notificationPermissionGranted(context: Context): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS,
-        ) == PackageManager.PERMISSION_GRANTED
+/**
+ * Opens the EdgeVol notification channel. Some OEM builds drop the
+ * channel-specific screen, so fall back to the app notification settings.
+ */
+private fun openNotificationChannelSettings(context: Context) {
+    val channelIntent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        putExtra(Settings.EXTRA_CHANNEL_ID, EdgeOverlayService.NOTIFICATION_CHANNEL_ID)
+    }
+    try {
+        context.startActivity(channelIntent)
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            },
+        )
+    }
+}
 
 private fun startOverlayService(context: Context) {
     try {

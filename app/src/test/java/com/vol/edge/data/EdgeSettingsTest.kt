@@ -12,6 +12,7 @@ class EdgeSettingsTest {
 
         assertEquals(false, settings.enabled)
         assertEquals(EdgeSide.RIGHT, settings.edgeSide)
+        assertEquals(HandleStyle.PILL, settings.handleStyle)
         assertEquals(0.45f, settings.verticalPositionPercent, 0.0001f)
         assertEquals(96, settings.handleHeightDp)
         assertEquals(18, settings.handleWidthDp)
@@ -51,6 +52,7 @@ class EdgeSettingsTest {
         val settings = EdgeSettings(
             enabled = true,
             edgeSide = EdgeSide.BOTH,
+            handleStyle = HandleStyle.GHOST,
             verticalPositionPercent = 0.5f,
             handleHeightDp = 120,
             handleWidthDp = 20,
@@ -66,6 +68,13 @@ class EdgeSettingsTest {
     }
 
     @Test
+    fun clamped_allowsFullOpacityUpToOne() {
+        assertEquals(1.0f, EdgeSettings.HANDLE_OPACITY_MAX, 0.0001f)
+        assertEquals(1.0f, EdgeSettings(handleOpacity = 1.0f).clamped().handleOpacity, 0.0001f)
+        assertEquals(1.0f, EdgeSettings(handleOpacity = 1.5f).clamped().handleOpacity, 0.0001f)
+    }
+
+    @Test
     fun handleHeightBounds_stayUnderSystemGestureExclusionCap() {
         assertTrue(EdgeSettings.HANDLE_HEIGHT_DP_MAX < 200)
     }
@@ -77,5 +86,15 @@ class EdgeSettingsTest {
         assertEquals(EdgeSide.BOTH, EdgeSide.fromName("BOTH"))
         assertEquals(EdgeSide.RIGHT, EdgeSide.fromName(null))
         assertEquals(EdgeSide.RIGHT, EdgeSide.fromName("UNKNOWN"))
+    }
+
+    @Test
+    fun handleStyleFromName_parsesKnownNamesAndFallsBackToPill() {
+        assertEquals(HandleStyle.PILL, HandleStyle.fromName("PILL"))
+        assertEquals(HandleStyle.THIN_LINE, HandleStyle.fromName("thin_line"))
+        assertEquals(HandleStyle.EDGE_TAB, HandleStyle.fromName("EDGE_TAB"))
+        assertEquals(HandleStyle.GHOST, HandleStyle.fromName("GHOST"))
+        assertEquals(HandleStyle.PILL, HandleStyle.fromName(null))
+        assertEquals(HandleStyle.PILL, HandleStyle.fromName("UNKNOWN"))
     }
 }

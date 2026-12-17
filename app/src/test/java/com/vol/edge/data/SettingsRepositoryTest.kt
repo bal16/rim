@@ -49,11 +49,18 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun updateHandleStyle_persistsValue() = runTest {
+        repository.updateHandleStyle(HandleStyle.EDGE_TAB)
+
+        assertEquals(HandleStyle.EDGE_TAB, repository.settings.first().handleStyle)
+    }
+
+    @Test
     fun numericUpdaters_clampToEdgeSettingsBounds() = runTest {
         repository.updateVerticalPositionPercent(0.99f)
         repository.updateHandleHeightDp(500)
         repository.updateHandleWidthDp(1)
-        repository.updateHandleOpacity(0.9f)
+        repository.updateHandleOpacity(1.5f)
         repository.updateDragSensitivityDpPerStep(0)
         repository.updateAutoDismissMs(100L)
 
@@ -68,6 +75,13 @@ class SettingsRepositoryTest {
         assertEquals(EdgeSettings.HANDLE_OPACITY_MAX, settings.handleOpacity, 0.0001f)
         assertEquals(EdgeSettings.DRAG_SENSITIVITY_DP_PER_STEP_MIN, settings.dragSensitivityDpPerStep)
         assertEquals(EdgeSettings.AUTO_DISMISS_MS_MIN, settings.autoDismissMs)
+    }
+
+    @Test
+    fun updateHandleOpacity_acceptsFullOpacity() = runTest {
+        repository.updateHandleOpacity(1.0f)
+
+        assertEquals(1.0f, repository.settings.first().handleOpacity, 0.0001f)
     }
 
     @Test

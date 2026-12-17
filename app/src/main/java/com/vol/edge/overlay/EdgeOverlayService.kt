@@ -182,6 +182,7 @@ class EdgeOverlayService : Service() {
             opacity = settings.handleOpacity,
             hapticsEnabled = settings.hapticsEnabled,
             stepDistancePx = dp(settings.dragSensitivityDpPerStep.toFloat()).toFloat(),
+            handleStyle = settings.handleStyle,
         )
         handle.onDragStart = { showPill(handle, isRight) }
         handle.onVolumeStep = { stepDelta -> adjustMediaVolume(stepDelta) }
@@ -613,9 +614,9 @@ class EdgeOverlayService : Service() {
 
     private fun createNotificationChannel() {
         val manager = getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return
         val channel = NotificationChannel(
-            CHANNEL_ID,
+            NOTIFICATION_CHANNEL_ID,
             "Edge volume overlay",
             NotificationManager.IMPORTANCE_MIN,
         ).apply {
@@ -649,7 +650,7 @@ class EdgeOverlayService : Service() {
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(getString(R.string.app_name))
             .setContentText("Volume handle active")
@@ -679,7 +680,7 @@ class EdgeOverlayService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "edge_volume_overlay"
+        const val NOTIFICATION_CHANNEL_ID = "edge_volume_overlay"
         private const val NOTIFICATION_ID = 1
         private const val PILL_AUTO_HIDE_MS = 1000L
         private const val PANEL_GAP_DP = 8

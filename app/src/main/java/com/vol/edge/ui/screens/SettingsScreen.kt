@@ -3,6 +3,8 @@ package com.vol.edge.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,8 +15,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -30,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vol.edge.data.EdgeSettings
 import com.vol.edge.data.EdgeSide
+import com.vol.edge.data.HandleStyle
 import com.vol.edge.ui.theme.EdgeVolTheme
 import kotlin.math.roundToInt
 
@@ -44,11 +49,10 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     settings: EdgeSettings,
     hasOverlayPermission: Boolean,
-    hasNotificationPermission: Boolean,
     onRequestOverlayPermission: () -> Unit,
-    onRequestNotificationPermission: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onSelectEdgeSide: (EdgeSide) -> Unit,
+    onSelectHandleStyle: (HandleStyle) -> Unit,
     onVerticalPositionChange: (Float) -> Unit,
     onHandleHeightChange: (Int) -> Unit,
     onHandleWidthChange: (Int) -> Unit,
@@ -58,6 +62,7 @@ fun SettingsScreen(
     onHapticsChange: (Boolean) -> Unit,
     onAutoHideLandscapeChange: (Boolean) -> Unit,
     onStartOnBootChange: (Boolean) -> Unit,
+    onOpenNotificationChannelSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
@@ -78,15 +83,11 @@ fun SettingsScreen(
                     granted = hasOverlayPermission,
                     onRequest = onRequestOverlayPermission,
                 )
-                PermissionRow(
-                    title = "Notifications",
-                    granted = hasNotificationPermission,
-                    onRequest = onRequestNotificationPermission,
-                )
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     GuideLine("Drag vertically on the edge handle to adjust Media volume.")
                     GuideLine("Tap the handle to open the floating panel.")
+                    GuideLine("Long-press the handle to move it up, down, or across edges.")
                 }
             }
 
@@ -110,6 +111,10 @@ fun SettingsScreen(
                 EdgeSideSelector(
                     selected = settings.edgeSide,
                     onSelect = onSelectEdgeSide,
+                )
+                HandleStyleSelector(
+                    selected = settings.handleStyle,
+                    onSelect = onSelectHandleStyle,
                 )
                 LabeledSlider(
                     label = "Vertical Position",
@@ -138,11 +143,12 @@ fun SettingsScreen(
                 )
                 LabeledSlider(
                     label = "Handle Opacity",
-                    valueText = "${(settings.handleOpacity * 100).roundToInt()}%",
+                    valueText = (settings.handleOpacity * 100).roundToInt().let { percent ->
+                        if (percent == 0) "0% (Hidden)" else "$percent%"
+                    },
                     value = settings.handleOpacity,
                     onValueChange = onHandleOpacityChange,
-                    valueRange = EdgeSettings.HANDLE_OPACITY_MIN..
-                        EdgeSettings.HANDLE_OPACITY_MAX,
+                    valueRange = 0f..1f,
                 )
             }
 
@@ -179,6 +185,7 @@ fun SettingsScreen(
                     checked = settings.startOnBoot,
                     onCheckedChange = onStartOnBootChange,
                 )
+                NotificationChannelRow(onOpenNotificationChannelSettings)
             }
         }
     }
@@ -331,6 +338,54 @@ private fun EdgeSideSelector(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HandleStyleSelector(
+    selected: HandleStyle,
+    onSelect: (HandleStyle) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = "Handle Style", style = MaterialTheme.typography.bodyLarge)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            HandleStyle.entries.forEach { style ->
+                FilterChip(
+                    selected = selected == style,
+                    onClick = { onSelect(style) },
+                    label = { Text(style.label()) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotificationChannelRow(onOpenNotificationChannelSettings: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "Status Bar Notification",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = onOpenNotificationChannelSettings) {
+                Text("Hide / Manage")
+            }
+        }
+        Text(
+            text = "Keep the status bar clean — turning off the notification channel will not stop EdgeVol.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun LabeledSlider(
     label: String,
@@ -375,6 +430,13 @@ private fun EdgeSide.label(): String = when (this) {
     EdgeSide.BOTH -> "Both"
 }
 
+private fun HandleStyle.label(): String = when (this) {
+    HandleStyle.PILL -> "Pill"
+    HandleStyle.THIN_LINE -> "Thin Line"
+    HandleStyle.EDGE_TAB -> "Edge Tab"
+    HandleStyle.GHOST -> "Ghost"
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
@@ -382,11 +444,10 @@ private fun SettingsScreenPreview() {
         SettingsScreen(
             settings = EdgeSettings(),
             hasOverlayPermission = true,
-            hasNotificationPermission = true,
             onRequestOverlayPermission = {},
-            onRequestNotificationPermission = {},
             onToggleEnabled = {},
             onSelectEdgeSide = {},
+            onSelectHandleStyle = {},
             onVerticalPositionChange = {},
             onHandleHeightChange = {},
             onHandleWidthChange = {},
@@ -396,6 +457,7 @@ private fun SettingsScreenPreview() {
             onHapticsChange = {},
             onAutoHideLandscapeChange = {},
             onStartOnBootChange = {},
+            onOpenNotificationChannelSettings = {},
         )
     }
 }

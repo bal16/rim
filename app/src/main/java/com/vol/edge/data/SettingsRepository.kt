@@ -41,6 +41,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun updateEdgeSide(edgeSide: EdgeSide) = write(PreferenceKeys.EDGE_SIDE, edgeSide.name)
 
+    suspend fun updateHandleStyle(style: HandleStyle) =
+        write(PreferenceKeys.HANDLE_STYLE, style.name)
+
     suspend fun updateVerticalPositionPercent(percent: Float) = write(
         PreferenceKeys.VERTICAL_POSITION_PERCENT,
         percent.coerceIn(
@@ -99,6 +102,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 private object PreferenceKeys {
     val ENABLED = booleanPreferencesKey("enabled")
     val EDGE_SIDE = stringPreferencesKey("edge_side")
+    val HANDLE_STYLE = stringPreferencesKey("handle_style")
     val VERTICAL_POSITION_PERCENT = floatPreferencesKey("vertical_position_percent")
     val HANDLE_HEIGHT_DP = intPreferencesKey("handle_height_dp")
     val HANDLE_WIDTH_DP = intPreferencesKey("handle_width_dp")
@@ -113,6 +117,7 @@ private object PreferenceKeys {
 private fun Preferences.toEdgeSettings(): EdgeSettings = EdgeSettings(
     enabled = this[PreferenceKeys.ENABLED] ?: EdgeSettings.DEFAULT_ENABLED,
     edgeSide = EdgeSide.fromName(this[PreferenceKeys.EDGE_SIDE]),
+    handleStyle = HandleStyle.fromName(this[PreferenceKeys.HANDLE_STYLE]),
     verticalPositionPercent = this[PreferenceKeys.VERTICAL_POSITION_PERCENT]
         ?: EdgeSettings.DEFAULT_VERTICAL_POSITION_PERCENT,
     handleHeightDp = this[PreferenceKeys.HANDLE_HEIGHT_DP]
