@@ -1,0 +1,19 @@
+# Gradle & Build
+.gradle/
+build/
+app/build/
+*/build/
+captures/
+
+# Local IDE & Machine Config
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Signing Keys
+*.jks
+*.keystore
+
+# Logs
+*.log

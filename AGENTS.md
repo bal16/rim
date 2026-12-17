@@ -1,0 +1,53 @@
+# AGENTS.md — EdgeVol
+
+## Project Summary
+`EdgeVol` (`com.vol.edge`) is a Pixel-first, 100% pure-Kotlin Android application (`minSdk = 31`, `targetSdk = 35`, `compileSdk = 35`) that provides a Samsung-style Hybrid Edge Volume Gesture & Mini Floating Slider without Shizuku, ADB, root, or `AccessibilityService`, keeping it completely safe alongside mobile banking and finance apps.
+
+## Build & Verify Commands
+Always load the local Android toolchain and Gradle user home before running Gradle:
+```bash
+source /home/bal/App/android/env.sh && export GRADLE_USER_HOME=/home/bal/.gradle && ./gradlew assembleDebug
+source /home/bal/App/android/env.sh && export GRADLE_USER_HOME=/home/bal/.gradle && ./gradlew testDebugUnitTest
+```
+
+## Hard Guardrails (Non-Negotiable)
+- **100% Pure Kotlin**: Only `.kt` and `.kts` source/build files. Zero `.java` files.
+- **Zero `INTERNET` Permission**: Must remain completely offline (`android.permission.INTERNET` is strictly forbidden).
+- **Zero Banking-Conflict Mechanisms**: No `AccessibilityService`, no Shizuku, no ADB/shell commands, no root.
+- **Approach B Architecture**:
+  - 24/7 `EdgeHandleView` and `MiniVolumePillView` MUST be lightweight custom Android `View` subclasses.
+  - `FloatingVolumePanel` MUST be an on-demand `ComposeView` created on Tap and destroyed immediately on dismiss.
+- **Pixel Full-Screen Gesture Safety**:
+  - `EdgeHandleView` MUST register `View.setSystemGestureExclusionRects(...)` with height strictly `<= 200dp` (user-configurable 60dp–160dp, default 96dp).
+  - Never overlap the bottom navigation gesture bar.
+  - MUST NOT intercept horizontal swipe-in gestures (leave >80% of screen edges for native Pixel Back gesture).
+- **Android 14–16 Compliance**:
+  - `EdgeOverlayService` MUST declare `android:foregroundServiceType="specialUse"` with `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="edge_volume_overlay" />`.
+  - Always start the foreground service from a foreground UI context (`MainActivity`) or valid system exemption.
+
+## Folder Structure Convention
+```text
+app/src/main/java/com/vol/edge/
+  EdgeVolApp.kt
+  data/        # SettingsRepository (DataStore), EdgeSettings, EdgeSide
+  audio/       # VolumeController, AudioStreamType, VolumeChangeObserver
+  overlay/     # EdgeOverlayService, EdgeHandleView, MiniVolumePillView,
+               # FloatingVolumePanel, OverlayLifecycleOwner, BootReceiver
+  ui/          # MainActivity, theme/, components/, screens/
+```
+
+## Naming Conventions
+- **Files**: `PascalCase.kt` matching the primary public class, object, or composable; one primary public symbol per file.
+- **Classes / Interfaces / Enums / Objects**: `PascalCase`, noun-based with clear role suffix (`*Repository`, `*Controller`, `*Service`, `*View`, `*Screen`, `*State`, `*Receiver`, `*Owner`).
+- **Functions**: `camelCase` verb-first (`adjustMediaVolume`, `updateExclusionRects`, `dismissPanel`). `@Composable` functions returning `Unit` use `PascalCase` nouns (`FloatingVolumePanel`, `SettingsScreen`).
+- **Variables & Constants**: `camelCase` for properties/locals; `UPPER_SNAKE_CASE` for `const val`; private backing state prefixed with `_` (e.g., `_settings`).
+
+## Comment Convention
+- Explain **why** (especially Android OS quirks such as the 200dp `setSystemGestureExclusionRects` cap, `FLAG_WATCH_OUTSIDE_TOUCH`, DND `SecurityException`, or `specialUse` FGS rules), never narrate obvious *what*.
+- Add concise KDoc (`/** ... */`) on public classes and non-obvious public functions.
+- Never leave commented-out dead code.
+
+## Git Commit Convention (Atomic / Sliced)
+- Use Conventional Commits in English: `<type>(<scope>): <concise summary>` (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`).
+- One logical slice per commit; every commit MUST leave `./gradlew assembleDebug` green.
+- Never mix unrelated docs, refactors, and feature changes in a single commit.
