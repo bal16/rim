@@ -3,7 +3,7 @@
 ## Phase Status
 | Phase | Scope | Implementer (OpenCode) | Build (`assembleDebug`) | Reviewer (Hydrogen) | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Phase 1 | Pure-Kotlin Project Scaffold & Manifest | Pending | Pending | Pending | In Progress |
+| Phase 1 | Pure-Kotlin Project Scaffold & Manifest | Done (`subq-savant-1.4-free`) | Pass (`assembleDebug`) | Pass (0 High/Med, 3 Low) | Done |
 | Phase 2 | DataStore Settings & `VolumeController` | Pending | Pending | Pending | Pending |
 | Phase 3 | `EdgeHandleView` & `MiniVolumePillView` | Pending | Pending | Pending | Pending |
 | Phase 4 | On-Demand `FloatingVolumePanel` & `EdgeOverlayService` | Pending | Pending | Pending | Pending |
@@ -12,12 +12,14 @@
 ---
 
 ## Phase 1: Pure-Kotlin Android Project Scaffold
-- [ ] Generate Gradle 8.11.1 wrapper
-- [ ] Scaffold Gradle `.kts` files (`settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`, `app/build.gradle.kts`)
-- [ ] Configure `AndroidManifest.xml` (permissions, `specialUse` FGS, zero `INTERNET` / `AccessibilityService`)
-- [ ] Add minimal Kotlin stubs (`EdgeVolApp.kt`, `Theme.kt`, `MainActivity.kt`, `EdgeOverlayService.kt`) & resources
-- [ ] Verify zero `.java` files and `./gradlew assembleDebug` passes
-- [ ] Hydrogen review & atomic commits
+- [x] Generate Gradle 8.11.1 wrapper
+- [x] Scaffold Gradle `.kts` files (`settings.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`, `gradle.properties`, `app/build.gradle.kts`)
+- [x] Configure `AndroidManifest.xml` (permissions, `specialUse` FGS, zero `INTERNET` / `AccessibilityService`)
+- [x] Add minimal Kotlin stubs (`EdgeVolApp.kt`, `Theme.kt`, `MainActivity.kt`, `EdgeOverlayService.kt`) & resources
+- [x] Verify zero `.java` files and `./gradlew assembleDebug` passes
+- [x] Hydrogen review & atomic commits
+
+> **Hydrogen Review Notes (Phase 1 — Pass):** 0 High/Medium issues; 3 Low polish items deferred to Phase 5 (`values-night/themes.xml` dark splash, `ui-tooling` debug dependency, `enableEdgeToEdge()` for API 31–34).
 
 ## Phase 2: DataStore Settings & `VolumeController`
 - [ ] `EdgeSide` & `EdgeSettings` data model
