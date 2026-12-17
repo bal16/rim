@@ -10,6 +10,7 @@ data class EdgeSettings(
     val enabled: Boolean = DEFAULT_ENABLED,
     val edgeSide: EdgeSide = DEFAULT_EDGE_SIDE,
     val handleStyle: HandleStyle = DEFAULT_HANDLE_STYLE,
+    val panelStyle: PanelStyle = DEFAULT_PANEL_STYLE,
     val verticalPositionPercent: Float = DEFAULT_VERTICAL_POSITION_PERCENT,
     val handleHeightDp: Int = DEFAULT_HANDLE_HEIGHT_DP,
     val handleWidthDp: Int = DEFAULT_HANDLE_WIDTH_DP,
@@ -54,6 +55,7 @@ data class EdgeSettings(
         const val DEFAULT_ENABLED = false
         val DEFAULT_EDGE_SIDE = EdgeSide.RIGHT
         val DEFAULT_HANDLE_STYLE = HandleStyle.PILL
+        val DEFAULT_PANEL_STYLE = PanelStyle.SOLID
         const val DEFAULT_VERTICAL_POSITION_PERCENT = 0.45f
         const val DEFAULT_HANDLE_HEIGHT_DP = 96
         const val DEFAULT_HANDLE_WIDTH_DP = 18

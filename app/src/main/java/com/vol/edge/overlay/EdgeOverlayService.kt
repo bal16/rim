@@ -9,7 +9,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
@@ -40,6 +42,7 @@ import com.vol.edge.audio.VolumeChangeObserver
 import com.vol.edge.audio.VolumeController
 import com.vol.edge.data.EdgeSettings
 import com.vol.edge.data.EdgeSide
+import com.vol.edge.data.PanelStyle
 import com.vol.edge.data.SettingsRepository
 import com.vol.edge.ui.MainActivity
 import kotlin.math.roundToInt
@@ -398,6 +401,10 @@ class EdgeOverlayService : Service() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         }
         panelStreams = volumeController.getAllStreamStates()
+        // Blur only makes sense for Liquid Glass and when the system allows it;
+        // isCrossWindowBlurEnabled() exists since API 31, our minSdk.
+        val blurEnabled = settings.panelStyle == PanelStyle.LIQUID_GLASS &&
+            windowManager.isCrossWindowBlurEnabled
         composeView.setContent {
             FloatingVolumePanel(
                 streams = panelStreams,
@@ -405,6 +412,8 @@ class EdgeOverlayService : Service() {
                 onToggleMute = ::toggleStreamMute,
                 onUserInteraction = ::schedulePanelDismiss,
                 onDismiss = ::requestPanelDismiss,
+                panelStyle = settings.panelStyle,
+                crossWindowBlurEnabled = blurEnabled,
             )
         }
         val container = FrameLayout(this).apply {
@@ -447,6 +456,18 @@ class EdgeOverlayService : Service() {
                 safe.left + handleWidth + gap
             }
             y = anchorTop
+        }
+        if (blurEnabled) {
+            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            params.blurBehindRadius = dp(PANEL_BLUR_RADIUS_DP)
+            // The blur follows the window, not the Compose surface: a transparent
+            // rounded background plus clipToOutline keeps it inside the panel's
+            // 28dp corners instead of a square window.
+            container.background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = dp(PANEL_BLUR_RADIUS_DP).toFloat()
+            }
+            container.clipToOutline = true
         }
         // Attach to the root container rather than the ComposeView itself:
         // Compose's WindowRecomposer walks up to the root ViewGroup to look up
@@ -684,6 +705,7 @@ class EdgeOverlayService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val PILL_AUTO_HIDE_MS = 1000L
         private const val PANEL_GAP_DP = 8
+        private const val PANEL_BLUR_RADIUS_DP = 28f
         private const val TAP_TOGGLE_DEBOUNCE_MS = 250L
 
         /** Starts the overlay foreground service. */

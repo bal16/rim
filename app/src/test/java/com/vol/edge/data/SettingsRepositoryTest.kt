@@ -56,6 +56,13 @@ class SettingsRepositoryTest {
     }
 
     @Test
+    fun updatePanelStyle_persistsValue() = runTest {
+        repository.updatePanelStyle(PanelStyle.LIQUID_GLASS)
+
+        assertEquals(PanelStyle.LIQUID_GLASS, repository.settings.first().panelStyle)
+    }
+
+    @Test
     fun numericUpdaters_clampToEdgeSettingsBounds() = runTest {
         repository.updateVerticalPositionPercent(0.99f)
         repository.updateHandleHeightDp(500)

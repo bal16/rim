@@ -13,6 +13,7 @@ class EdgeSettingsTest {
         assertEquals(false, settings.enabled)
         assertEquals(EdgeSide.RIGHT, settings.edgeSide)
         assertEquals(HandleStyle.PILL, settings.handleStyle)
+        assertEquals(PanelStyle.SOLID, settings.panelStyle)
         assertEquals(0.45f, settings.verticalPositionPercent, 0.0001f)
         assertEquals(96, settings.handleHeightDp)
         assertEquals(18, settings.handleWidthDp)
@@ -96,5 +97,16 @@ class EdgeSettingsTest {
         assertEquals(HandleStyle.GHOST, HandleStyle.fromName("GHOST"))
         assertEquals(HandleStyle.PILL, HandleStyle.fromName(null))
         assertEquals(HandleStyle.PILL, HandleStyle.fromName("UNKNOWN"))
+    }
+
+    @Test
+    fun panelStyleFromName_parsesKnownNamesAndFallsBackToSolid() {
+        assertEquals(PanelStyle.SOLID, PanelStyle.fromName("SOLID"))
+        assertEquals(PanelStyle.LIQUID_GLASS, PanelStyle.fromName("liquid_glass"))
+        assertEquals(PanelStyle.TRANSPARENT, PanelStyle.fromName("TRANSPARENT"))
+        assertEquals(PanelStyle.AMOLED_DARK, PanelStyle.fromName("AMOLED_DARK"))
+        assertEquals(PanelStyle.TINTED, PanelStyle.fromName("TINTED"))
+        assertEquals(PanelStyle.SOLID, PanelStyle.fromName(null))
+        assertEquals(PanelStyle.SOLID, PanelStyle.fromName("UNKNOWN"))
     }
 }

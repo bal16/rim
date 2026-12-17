@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.vol.edge.data.EdgeSettings
 import com.vol.edge.data.EdgeSide
 import com.vol.edge.data.HandleStyle
+import com.vol.edge.data.PanelStyle
 import com.vol.edge.ui.theme.EdgeVolTheme
 import kotlin.math.roundToInt
 
@@ -53,6 +54,7 @@ fun SettingsScreen(
     onToggleEnabled: (Boolean) -> Unit,
     onSelectEdgeSide: (EdgeSide) -> Unit,
     onSelectHandleStyle: (HandleStyle) -> Unit,
+    onSelectPanelStyle: (PanelStyle) -> Unit,
     onVerticalPositionChange: (Float) -> Unit,
     onHandleHeightChange: (Int) -> Unit,
     onHandleWidthChange: (Int) -> Unit,
@@ -115,6 +117,10 @@ fun SettingsScreen(
                 HandleStyleSelector(
                     selected = settings.handleStyle,
                     onSelect = onSelectHandleStyle,
+                )
+                PanelStyleSelector(
+                    selected = settings.panelStyle,
+                    onSelect = onSelectPanelStyle,
                 )
                 LabeledSlider(
                     label = "Vertical Position",
@@ -361,6 +367,29 @@ private fun HandleStyleSelector(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PanelStyleSelector(
+    selected: PanelStyle,
+    onSelect: (PanelStyle) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text = "Floating Panel Style", style = MaterialTheme.typography.bodyLarge)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PanelStyle.entries.forEach { style ->
+                FilterChip(
+                    selected = selected == style,
+                    onClick = { onSelect(style) },
+                    label = { Text(style.label()) },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun NotificationChannelRow(onOpenNotificationChannelSettings: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -437,6 +466,14 @@ private fun HandleStyle.label(): String = when (this) {
     HandleStyle.GHOST -> "Ghost"
 }
 
+private fun PanelStyle.label(): String = when (this) {
+    PanelStyle.SOLID -> "Solid"
+    PanelStyle.LIQUID_GLASS -> "Liquid Glass"
+    PanelStyle.TRANSPARENT -> "Transparent"
+    PanelStyle.AMOLED_DARK -> "AMOLED Dark"
+    PanelStyle.TINTED -> "Tinted"
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun SettingsScreenPreview() {
@@ -448,6 +485,7 @@ private fun SettingsScreenPreview() {
             onToggleEnabled = {},
             onSelectEdgeSide = {},
             onSelectHandleStyle = {},
+            onSelectPanelStyle = {},
             onVerticalPositionChange = {},
             onHandleHeightChange = {},
             onHandleWidthChange = {},

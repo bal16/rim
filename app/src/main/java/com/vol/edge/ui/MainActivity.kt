@@ -106,6 +106,7 @@ private fun SettingsRoute() {
         },
         onSelectEdgeSide = { side -> scope.launch { repository.updateEdgeSide(side) } },
         onSelectHandleStyle = { style -> scope.launch { repository.updateHandleStyle(style) } },
+        onSelectPanelStyle = { style -> scope.launch { repository.updatePanelStyle(style) } },
         onVerticalPositionChange = { percent ->
             scope.launch { repository.updateVerticalPositionPercent(percent) }
         },

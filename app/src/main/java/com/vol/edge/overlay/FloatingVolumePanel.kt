@@ -1,5 +1,6 @@
 package com.vol.edge.overlay
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -38,11 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.vol.edge.audio.AudioStreamType
 import com.vol.edge.audio.StreamVolumeState
+import com.vol.edge.data.PanelStyle
 import com.vol.edge.ui.theme.EdgeVolTheme
 import kotlin.math.roundToInt
 
@@ -61,15 +65,20 @@ fun FloatingVolumePanel(
     onToggleMute: (AudioStreamType) -> Unit,
     onUserInteraction: () -> Unit,
     onDismiss: () -> Unit,
+    panelStyle: PanelStyle = PanelStyle.SOLID,
+    crossWindowBlurEnabled: Boolean = false,
 ) {
     EdgeVolTheme {
         var expanded by remember { mutableStateOf(false) }
         val mediaState = streams[AudioStreamType.MEDIA] ?: return@EdgeVolTheme
+        val appearance = panelStyle.appearance(crossWindowBlurEnabled)
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 3.dp,
-            shadowElevation = 8.dp,
+            color = appearance.containerColor,
+            contentColor = appearance.contentColor,
+            tonalElevation = appearance.tonalElevation,
+            shadowElevation = appearance.shadowElevation,
+            border = appearance.border,
         ) {
             if (expanded) {
                 ExpandedPanel(
@@ -91,6 +100,63 @@ fun FloatingVolumePanel(
         }
     }
 }
+
+private data class PanelAppearance(
+    val containerColor: Color,
+    val contentColor: Color,
+    val tonalElevation: Dp,
+    val shadowElevation: Dp,
+    val border: BorderStroke?,
+)
+
+@Composable
+private fun PanelStyle.appearance(crossWindowBlurEnabled: Boolean): PanelAppearance =
+    when (this) {
+        PanelStyle.SOLID -> PanelAppearance(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 6.dp,
+            shadowElevation = 6.dp,
+            border = null,
+        )
+
+        PanelStyle.LIQUID_GLASS -> PanelAppearance(
+            containerColor = MaterialTheme.colorScheme.surface.copy(
+                alpha = if (crossWindowBlurEnabled) 0.42f else 0.80f,
+            ),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+        )
+
+        PanelStyle.TRANSPARENT -> PanelAppearance(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.32f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            border = BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            ),
+        )
+
+        PanelStyle.AMOLED_DARK -> PanelAppearance(
+            containerColor = Color.Black,
+            contentColor = Color.White,
+            tonalElevation = 0.dp,
+            shadowElevation = 6.dp,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+        )
+
+        PanelStyle.TINTED -> PanelAppearance(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            tonalElevation = 4.dp,
+            shadowElevation = 6.dp,
+            border = null,
+        )
+    }
 
 @Composable
 private fun CompactPanel(
