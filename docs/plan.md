@@ -6,7 +6,7 @@
 | Phase 1 | Pure-Kotlin Project Scaffold & Manifest | Done (`subq-savant-1.4-free`) | Pass (`assembleDebug`) | Pass (0 High/Med, 3 Low) | Done |
 | Phase 2 | DataStore Settings & `VolumeController` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (0 High/Med, 4 Low) | Done |
 | Phase 3 | `EdgeHandleView` & `MiniVolumePillView` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (1 Med fixed, 4 Low) | Done |
-| Phase 4 | On-Demand `FloatingVolumePanel` & `EdgeOverlayService` | Pending | Pending | Pending | Pending |
+| Phase 4 | On-Demand `FloatingVolumePanel` & `EdgeOverlayService` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (1 High + 2 Low fixed) | Done |
 | Phase 5 | `MainActivity` Settings & Onboarding UI | Pending | Pending | Pending | Pending |
 
 ---
@@ -37,11 +37,13 @@
 > **Hydrogen Review Notes (Phase 3 — Pass):** Fixed 1 Medium (`invalidate()` on press/release in `EdgeHandleView`) and 2 Low items (`volumeLabel` caching + `TypedValue.applyDimension` in `MiniVolumePillView`).
 
 ## Phase 4: On-Demand `FloatingVolumePanel` & `EdgeOverlayService`
-- [ ] `OverlayLifecycleOwner` (Lifecycle + SavedState + ViewModelStore for `ComposeView` in `Service`)
-- [ ] `FloatingVolumePanel` (Material You slider, Mute, Expand Ring/Alarm/Notif, auto-dismiss)
-- [ ] `EdgeOverlayService` (FGS notification, live DataStore settings sync, auto-hide in landscape, clean `ComposeView` disposal)
-- [ ] `BootReceiver` (respecting `startOnBoot` & overlay permission)
-- [ ] Build verify + Hydrogen review
+- [x] `OverlayLifecycleOwner` (Lifecycle + SavedState + ViewModelStore for `ComposeView` in `Service`)
+- [x] `FloatingVolumePanel` (Material You slider, Mute, Expand Ring/Alarm/Notif, auto-dismiss)
+- [x] `EdgeOverlayService` (FGS notification, live DataStore settings sync, auto-hide in landscape, clean `ComposeView` disposal)
+- [x] `BootReceiver` (respecting `startOnBoot` & overlay permission)
+- [x] Build verify + Hydrogen review
+
+> **Hydrogen Review Notes (Phase 4 — Pass):** Caught and fixed 1 High (`owner.attachToView(container)` instead of `composeView`) and 2 Low items (`removePill()` in `showPanel()`, `displayCutout()` in `safeBounds()`).
 
 ## Phase 5: `MainActivity` Settings & Onboarding UI
 - [ ] Permission onboarding cards (`SYSTEM_ALERT_WINDOW`, `POST_NOTIFICATIONS`)
