@@ -339,7 +339,12 @@ class EdgeOverlayService : Service() {
     private fun showPill(handle: EdgeHandleView, isRight: Boolean) {
         mainHandler.removeCallbacks(pillRemovalRunnable)
         val state = volumeController.getStreamState(AudioStreamType.MEDIA)
+        // Blur only makes sense for Liquid Glass and when the system allows it;
+        // isCrossWindowBlurEnabled() exists since API 31, our minSdk.
+        val blurEnabled = settings.panelStyle == PanelStyle.LIQUID_GLASS &&
+            windowManager.isCrossWindowBlurEnabled
         miniPill?.let { existing ->
+            existing.applyStyle(settings.panelStyle, blurEnabled)
             existing.updateVolume(state.percent, state.isMuted)
             return
         }
@@ -348,6 +353,7 @@ class EdgeOverlayService : Service() {
         val handleWidth = dp(settings.handleWidthDp)
         val anchorTop = (handle.layoutParams as? WindowManager.LayoutParams)?.y ?: safe.top
         val pill = MiniVolumePillView(this)
+        pill.applyStyle(settings.panelStyle, blurEnabled)
         val params = overlayParams(
             width = WindowManager.LayoutParams.WRAP_CONTENT,
             height = WindowManager.LayoutParams.WRAP_CONTENT,
@@ -362,6 +368,22 @@ class EdgeOverlayService : Service() {
                 safe.left + handleWidth + gap
             }
             y = anchorTop
+            if (blurEnabled) {
+                flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                blurBehindRadius = dp(PANEL_BLUR_RADIUS_DP)
+            }
+        }
+        if (blurEnabled) {
+            // The blur follows the window, not the View: a transparent rounded
+            // background plus clipToOutline keeps it inside the pill's corners.
+            pill.background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = dp(MiniVolumePillView.CORNER_RADIUS_DP).toFloat()
+            }
+            pill.clipToOutline = true
+        } else {
+            pill.background = null
+            pill.clipToOutline = false
         }
         if (!addOverlayView(pill, params)) return
         miniPill = pill
