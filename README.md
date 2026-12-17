@@ -23,6 +23,8 @@
   - Excludes status bar, navigation gesture bar, and display cutout insets, and shifts dynamically above the software keyboard (`IME`) when open.
 - **Custom Edge Templates & 0%–100% Opacity**
   - Choose between **Pill**, **Thin Line**, **Edge Tab** (Samsung-style grip), or **Ghost** (invisible at idle, reveals on touch), with opacity ranging from `0% (Hidden)` to `100%`.
+- **Customizable Floating Panel Styles**
+  - Switch between **Solid** (Material You), **Liquid Glass** (native Android 12+ `FLAG_BLUR_BEHIND` frosted blur with automatic translucent fallback), **Transparent**, **AMOLED Dark**, and **Tinted**.
 - **Clean Systray Notification UX**
   - On Android 13+, `EdgeOverlayService` runs cleanly without requiring `POST_NOTIFICATIONS` permission at onboarding, keeping the status bar clutter-free, plus a 1-tap shortcut to manage/hide the notification channel.
 
