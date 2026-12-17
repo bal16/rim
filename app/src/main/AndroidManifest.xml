@@ -37,6 +37,17 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="edge_volume_overlay" />
         </service>
+
+        <!-- exported=false still receives system broadcasts; it only blocks
+             other apps from sending BOOT_COMPLETED look-alikes. -->
+        <receiver
+            android:name=".overlay.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -1,17 +1,555 @@
 package com.vol.edge.overlay
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.content.res.Configuration
+import android.graphics.PixelFormat
+import android.media.AudioManager
+import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.provider.Settings
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowManager
+import android.widget.FrameLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
+import com.vol.edge.R
+import com.vol.edge.audio.AudioStreamType
+import com.vol.edge.audio.StreamVolumeState
+import com.vol.edge.audio.VolumeChangeObserver
+import com.vol.edge.audio.VolumeController
+import com.vol.edge.data.EdgeSettings
+import com.vol.edge.data.EdgeSide
+import com.vol.edge.data.SettingsRepository
+import com.vol.edge.ui.MainActivity
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 /**
- * Foreground service that hosts the always-on edge overlay views and the on-demand
- * volume panel.
+ * Foreground service that hosts the always-on edge handles, the drag pill and
+ * the on-demand Compose volume panel.
  *
- * Scaffold only: the overlay lifecycle, notification and view wiring arrive in a
- * later phase. A bound client is not part of the design, hence the null binder.
+ * Everything is driven by [SettingsRepository] so the service reacts live to
+ * settings changes instead of needing a restart. Overlay windows are added with
+ * [WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY], which banking apps can
+ * hide via `setHideOverlayWindows(true)` without any AccessibilityService.
  */
 class EdgeOverlayService : Service() {
 
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val windowManager: WindowManager by lazy { getSystemService(WindowManager::class.java) }
+    private val volumeController: VolumeController by lazy {
+        VolumeController(getSystemService(AudioManager::class.java))
+    }
+    private val settingsRepository: SettingsRepository by lazy {
+        SettingsRepository.create(applicationContext)
+    }
+
+    private var settings = EdgeSettings()
+    private var rightHandle: EdgeHandleView? = null
+    private var leftHandle: EdgeHandleView? = null
+    private var miniPill: MiniVolumePillView? = null
+
+    private var panelOwner: OverlayLifecycleOwner? = null
+    private var panelContainer: FrameLayout? = null
+    private var panelComposeView: ComposeView? = null
+    private var volumeChangeObserver: VolumeChangeObserver? = null
+    private var panelStreams by mutableStateOf<Map<AudioStreamType, StreamVolumeState>>(emptyMap())
+
+    private val pillRemovalRunnable = Runnable { removePill() }
+    private val panelDismissRunnable = Runnable { dismissPanel() }
+
+    override fun onCreate() {
+        super.onCreate()
+        createNotificationChannel()
+        startForegroundWithType()
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return
+        }
+        serviceScope.launch {
+            settingsRepository.settings.collect { newSettings ->
+                settings = newSettings
+                if (!newSettings.enabled) {
+                    stopSelf()
+                    return@collect
+                }
+                applySettings(newSettings)
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (!settings.enabled) return
+        // Panel and pill are anchored to the previous orientation's coordinates.
+        dismissPanel()
+        removePill()
+        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            settings.autoHideInLandscape
+        ) {
+            removeHandles()
+        } else {
+            rebuildHandles(settings)
+        }
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacksAndMessages(null)
+        serviceScope.cancel()
+        dismissPanel()
+        removePill()
+        removeHandles()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        super.onDestroy()
+    }
+
+    private fun applySettings(settings: EdgeSettings) {
+        if (isLandscape() && settings.autoHideInLandscape) {
+            removeHandles()
+            removePill()
+            dismissPanel()
+            return
+        }
+        rebuildHandles(settings)
+    }
+
+    private fun isLandscape(): Boolean =
+        resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    private fun rebuildHandles(settings: EdgeSettings) {
+        removeHandles()
+        when (settings.edgeSide) {
+            EdgeSide.RIGHT -> rightHandle = createHandle(isRight = true, settings)
+            EdgeSide.LEFT -> leftHandle = createHandle(isRight = false, settings)
+            EdgeSide.BOTH -> {
+                leftHandle = createHandle(isRight = false, settings)
+                rightHandle = createHandle(isRight = true, settings)
+            }
+        }
+    }
+
+    private fun createHandle(isRight: Boolean, settings: EdgeSettings): EdgeHandleView {
+        val handle = EdgeHandleView(this)
+        handle.applyAppearance(
+            isRightEdge = isRight,
+            opacity = settings.handleOpacity,
+            hapticsEnabled = settings.hapticsEnabled,
+            stepDistancePx = dp(settings.dragSensitivityDpPerStep.toFloat()).toFloat(),
+        )
+        handle.onDragStart = { showPill(handle, isRight) }
+        handle.onVolumeStep = { stepDelta -> adjustMediaVolume(stepDelta) }
+        handle.onDragEnd = { schedulePillRemoval() }
+        handle.onTap = { showPanel(handle, isRight) }
+        addOverlayView(handle, handleLayoutParams(isRight, settings))
+        return handle
+    }
+
+    private fun handleLayoutParams(
+        isRight: Boolean,
+        settings: EdgeSettings,
+    ): WindowManager.LayoutParams {
+        val safe = safeBounds()
+        val width = dp(settings.handleWidthDp)
+        val height = dp(settings.handleHeightDp)
+        val maxTop = (safe.bottom - height).coerceAtLeast(safe.top)
+        val top = (safe.top + (safe.height - height) * settings.verticalPositionPercent)
+            .roundToInt()
+            .coerceIn(safe.top, maxTop)
+        return overlayParams(
+            width = width,
+            height = height,
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.LEFT
+            x = if (isRight) safe.right - width else safe.left
+            y = top
+        }
+    }
+
+    private fun showPill(handle: EdgeHandleView, isRight: Boolean) {
+        mainHandler.removeCallbacks(pillRemovalRunnable)
+        val state = volumeController.getStreamState(AudioStreamType.MEDIA)
+        miniPill?.let { existing ->
+            existing.updateVolume(state.percent, state.isMuted)
+            return
+        }
+        val safe = safeBounds()
+        val gap = dp(PANEL_GAP_DP)
+        val handleWidth = dp(settings.handleWidthDp)
+        val anchorTop = (handle.layoutParams as? WindowManager.LayoutParams)?.y ?: safe.top
+        val pill = MiniVolumePillView(this)
+        val params = overlayParams(
+            width = WindowManager.LayoutParams.WRAP_CONTENT,
+            height = WindowManager.LayoutParams.WRAP_CONTENT,
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+        ).apply {
+            gravity = Gravity.TOP or if (isRight) Gravity.RIGHT else Gravity.LEFT
+            x = if (isRight) {
+                safe.rightInset + handleWidth + gap
+            } else {
+                safe.left + handleWidth + gap
+            }
+            y = anchorTop
+        }
+        if (!addOverlayView(pill, params)) return
+        miniPill = pill
+        pill.updateVolume(state.percent, state.isMuted)
+        pill.doOnLayout { clampOverlayVertically(pill, safe) }
+    }
+
+    private fun schedulePillRemoval() {
+        mainHandler.removeCallbacks(pillRemovalRunnable)
+        mainHandler.postDelayed(pillRemovalRunnable, PILL_AUTO_HIDE_MS)
+    }
+
+    private fun removePill() {
+        mainHandler.removeCallbacks(pillRemovalRunnable)
+        removeViewSafe(miniPill)
+        miniPill = null
+    }
+
+    private fun adjustMediaVolume(stepDelta: Int) {
+        val state = volumeController.adjustStreamBySteps(AudioStreamType.MEDIA, stepDelta)
+        miniPill?.updateVolume(state.percent, state.isMuted)
+    }
+
+    private fun showPanel(handle: EdgeHandleView, isRight: Boolean) {
+        dismissPanel()
+        // A drag pill left behind would peek out from under the panel.
+        removePill()
+        val owner = OverlayLifecycleOwner().apply { onCreate() }
+        val composeView = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        }
+        panelStreams = volumeController.getAllStreamStates()
+        composeView.setContent {
+            FloatingVolumePanel(
+                streams = panelStreams,
+                onVolumeChange = ::changeStreamVolume,
+                onToggleMute = ::toggleStreamMute,
+                onUserInteraction = ::schedulePanelDismiss,
+                onDismiss = ::requestPanelDismiss,
+            )
+        }
+        val container = FrameLayout(this).apply {
+            addView(
+                composeView,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+            // FLAG_WATCH_OUTSIDE_TOUCH delivers ACTION_OUTSIDE here; Compose
+            // itself never sees that event, so the container handles dismissal.
+            setOnTouchListener { _, event ->
+                if (event.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                    requestPanelDismiss()
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        val safe = safeBounds()
+        val gap = dp(PANEL_GAP_DP)
+        val handleWidth = dp(settings.handleWidthDp)
+        val anchorTop = (handle.layoutParams as? WindowManager.LayoutParams)?.y ?: safe.top
+        val params = overlayParams(
+            width = WindowManager.LayoutParams.WRAP_CONTENT,
+            height = WindowManager.LayoutParams.WRAP_CONTENT,
+            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+        ).apply {
+            gravity = Gravity.TOP or if (isRight) Gravity.RIGHT else Gravity.LEFT
+            x = if (isRight) {
+                safe.rightInset + handleWidth + gap
+            } else {
+                safe.left + handleWidth + gap
+            }
+            y = anchorTop
+        }
+        // Attach to the root container rather than the ComposeView itself:
+        // Compose's WindowRecomposer walks up to the root ViewGroup to look up
+        // ViewTreeLifecycleOwner, so the owner must be published there.
+        owner.attachToView(container)
+        if (!addOverlayView(container, params)) {
+            owner.onDestroy()
+            return
+        }
+        panelOwner = owner
+        panelContainer = container
+        panelComposeView = composeView
+        // The panel grows when expanded, so re-clamp whenever its height changes.
+        container.addOnLayoutChangeListener { view, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) {
+                clampOverlayVertically(view, safe)
+            }
+        }
+        volumeChangeObserver = VolumeChangeObserver(this) {
+            refreshPanelStreams()
+            schedulePanelDismiss()
+        }.also { it.start() }
+        schedulePanelDismiss()
+    }
+
+    private fun dismissPanel() {
+        mainHandler.removeCallbacks(panelDismissRunnable)
+        volumeChangeObserver?.stop()
+        volumeChangeObserver = null
+
+        val composeView = panelComposeView
+        val container = panelContainer
+        val owner = panelOwner
+        panelComposeView = null
+        panelContainer = null
+        panelOwner = null
+
+        if (composeView != null && container != null) {
+            container.removeView(composeView)
+        }
+        removeViewSafe(container)
+        owner?.onDestroy()
+        panelStreams = emptyMap()
+    }
+
+    private fun refreshPanelStreams() {
+        if (panelContainer == null) return
+        panelStreams = volumeController.getAllStreamStates()
+    }
+
+    private fun changeStreamVolume(stream: AudioStreamType, level: Int) {
+        val state = volumeController.setStreamVolume(stream, level)
+        panelStreams = panelStreams + (stream to state)
+    }
+
+    private fun toggleStreamMute(stream: AudioStreamType) {
+        val state = volumeController.toggleMute(stream)
+        panelStreams = panelStreams + (stream to state)
+    }
+
+    private fun schedulePanelDismiss() {
+        mainHandler.removeCallbacks(panelDismissRunnable)
+        if (panelContainer != null) {
+            mainHandler.postDelayed(panelDismissRunnable, settings.autoDismissMs)
+        }
+    }
+
+    /**
+     * Dismisses on the next main-loop turn so the window is never removed from
+     * inside its own input dispatch, and only if the same panel is still shown
+     * (an outside touch may race with a handle tap that opens a new panel).
+     */
+    private fun requestPanelDismiss() {
+        val target = panelContainer ?: return
+        mainHandler.post {
+            if (panelContainer === target) dismissPanel()
+        }
+    }
+
+    private fun removeHandles() {
+        removeViewSafe(rightHandle)
+        removeViewSafe(leftHandle)
+        rightHandle = null
+        leftHandle = null
+    }
+
+    private fun removeViewSafe(view: View?) {
+        if (view == null) return
+        try {
+            windowManager.removeView(view)
+        } catch (_: IllegalArgumentException) {
+            // The window may already be gone, e.g. after the overlay permission was revoked.
+        }
+    }
+
+    private fun addOverlayView(view: View, params: WindowManager.LayoutParams): Boolean =
+        try {
+            windowManager.addView(view, params)
+            true
+        } catch (_: WindowManager.BadTokenException) {
+            stopSelf()
+            false
+        } catch (_: SecurityException) {
+            stopSelf()
+            false
+        }
+
+    private fun clampOverlayVertically(view: View, safe: SafeBounds) {
+        val params = view.layoutParams as? WindowManager.LayoutParams ?: return
+        val maxTop = (safe.bottom - view.height).coerceAtLeast(safe.top)
+        val clampedTop = params.y.coerceIn(safe.top, maxTop)
+        if (clampedTop == params.y) return
+        params.y = clampedTop
+        try {
+            windowManager.updateViewLayout(view, params)
+        } catch (_: IllegalArgumentException) {
+            // The window was removed between layout and this callback.
+        }
+    }
+
+    private fun overlayParams(
+        width: Int,
+        height: Int,
+        flags: Int,
+    ): WindowManager.LayoutParams = WindowManager.LayoutParams(
+        width,
+        height,
+        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        flags,
+        PixelFormat.TRANSLUCENT,
+    )
+
+    /**
+     * Usable screen rectangle in full-screen coordinates.
+     *
+     * Overlay windows with FLAG_LAYOUT_NO_LIMITS are positioned in display
+     * space, so the status bar, navigation/gesture bar and display cutout
+     * insets must be subtracted explicitly; otherwise the handle would sit
+     * under the bottom gesture bar and steal Back/Home swipes, or overlap the
+     * camera cutout in landscape.
+     */
+    private fun safeBounds(): SafeBounds {
+        val metrics = windowManager.currentWindowMetrics
+        val bounds = metrics.bounds
+        val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.statusBars() or
+                WindowInsets.Type.navigationBars() or
+                WindowInsets.Type.displayCutout(),
+        )
+        return SafeBounds(
+            left = insets.left,
+            top = insets.top,
+            right = bounds.width() - insets.right,
+            bottom = bounds.height() - insets.bottom,
+            rightInset = insets.right,
+        )
+    }
+
+    private fun createNotificationChannel() {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Edge volume overlay",
+            NotificationManager.IMPORTANCE_MIN,
+        ).apply {
+            description = "Keeps the edge volume handle running."
+            setShowBadge(false)
+            setSound(null, null)
+            enableVibration(false)
+        }
+        manager.createNotificationChannel(channel)
+    }
+
+    private fun startForegroundWithType() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun buildNotification(): Notification {
+        val contentIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText("Volume handle active")
+            .setContentIntent(contentIntent)
+            .setOngoing(true)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).roundToInt()
+
+    private fun dp(value: Float): Int =
+        (value * resources.displayMetrics.density).roundToInt()
+
+    private data class SafeBounds(
+        val left: Int,
+        val top: Int,
+        val right: Int,
+        val bottom: Int,
+        val rightInset: Int,
+    ) {
+        val width: Int get() = right - left
+        val height: Int get() = bottom - top
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "edge_volume_overlay"
+        private const val NOTIFICATION_ID = 1
+        private const val PILL_AUTO_HIDE_MS = 1000L
+        private const val PANEL_GAP_DP = 8
+
+        /** Starts the overlay foreground service. */
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, EdgeOverlayService::class.java),
+            )
+        }
+
+        /** Stops the overlay foreground service. */
+        fun stop(context: Context) {
+            context.stopService(Intent(context, EdgeOverlayService::class.java))
+        }
+    }
 }
