@@ -5,7 +5,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Phase 1 | Pure-Kotlin Project Scaffold & Manifest | Done (`subq-savant-1.4-free`) | Pass (`assembleDebug`) | Pass (0 High/Med, 3 Low) | Done |
 | Phase 2 | DataStore Settings & `VolumeController` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (0 High/Med, 4 Low) | Done |
-| Phase 3 | `EdgeHandleView` & `MiniVolumePillView` | Pending | Pending | Pending | Pending |
+| Phase 3 | `EdgeHandleView` & `MiniVolumePillView` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (1 Med fixed, 4 Low) | Done |
 | Phase 4 | On-Demand `FloatingVolumePanel` & `EdgeOverlayService` | Pending | Pending | Pending | Pending |
 | Phase 5 | `MainActivity` Settings & Onboarding UI | Pending | Pending | Pending | Pending |
 
@@ -30,9 +30,11 @@
 > **Hydrogen Review Notes (Phase 2 — Pass):** 0 High/Medium issues; 4 Low notes (`StreamVolumeState` sharing `AudioStreamType.kt`, `Float.NaN` guard, `Settings.System` observer scope, `IOException` test coverage).
 
 ## Phase 3: `EdgeHandleView` & `MiniVolumePillView`
-- [ ] `EdgeHandleView` (vertical drag vs tap state machine, `setSystemGestureExclusionRects <= 200dp`, haptic ticks)
-- [ ] `MiniVolumePillView` (lightweight custom `View` indicator during drag)
-- [ ] Build verify + Hydrogen review
+- [x] `EdgeHandleView` (vertical drag vs tap state machine, `setSystemGestureExclusionRects <= 200dp`, haptic ticks)
+- [x] `MiniVolumePillView` (lightweight custom `View` indicator during drag)
+- [x] Build verify + Hydrogen review
+
+> **Hydrogen Review Notes (Phase 3 — Pass):** Fixed 1 Medium (`invalidate()` on press/release in `EdgeHandleView`) and 2 Low items (`volumeLabel` caching + `TypedValue.applyDimension` in `MiniVolumePillView`).
 
 ## Phase 4: On-Demand `FloatingVolumePanel` & `EdgeOverlayService`
 - [ ] `OverlayLifecycleOwner` (Lifecycle + SavedState + ViewModelStore for `ComposeView` in `Service`)
