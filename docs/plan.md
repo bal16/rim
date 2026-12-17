@@ -7,7 +7,7 @@
 | Phase 2 | DataStore Settings & `VolumeController` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (0 High/Med, 4 Low) | Done |
 | Phase 3 | `EdgeHandleView` & `MiniVolumePillView` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (1 Med fixed, 4 Low) | Done |
 | Phase 4 | On-Demand `FloatingVolumePanel` & `EdgeOverlayService` | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (1 High + 2 Low fixed) | Done |
-| Phase 5 | `MainActivity` Settings & Onboarding UI | Pending | Pending | Pending | Pending |
+| Phase 5 | `MainActivity` Settings & Onboarding UI | Done (`subq-savant-1.4-free`) | Pass (`testDebugUnitTest` + `assembleDebug`) | Pass (0 High/Med, 3 Low) | Done |
 
 ---
 
@@ -46,6 +46,8 @@
 > **Hydrogen Review Notes (Phase 4 — Pass):** Caught and fixed 1 High (`owner.attachToView(container)` instead of `composeView`) and 2 Low items (`removePill()` in `showPanel()`, `displayCutout()` in `safeBounds()`).
 
 ## Phase 5: `MainActivity` Settings & Onboarding UI
-- [ ] Permission onboarding cards (`SYSTEM_ALERT_WINDOW`, `POST_NOTIFICATIONS`)
-- [ ] Master toggle & live handle customization controls
-- [ ] Final `./gradlew assembleDebug`, `./gradlew testDebugUnitTest`, and end-to-end Hydrogen review
+- [x] Permission onboarding cards (`SYSTEM_ALERT_WINDOW`, `POST_NOTIFICATIONS`)
+- [x] Master toggle & live handle customization controls
+- [x] Final `./gradlew assembleDebug`, `./gradlew testDebugUnitTest`, and end-to-end Hydrogen review
+
+> **Hydrogen Review Notes (Phase 5 & End-to-End — Pass):** 0 High/Medium issues; fixed Low #1 (`isEffectivelyActive` check in `SettingsScreen.kt`), 2 minor Low notes remaining (in-place handle update during slider drag, stale placeholder KDoc in `EdgeVolApp.kt`).
