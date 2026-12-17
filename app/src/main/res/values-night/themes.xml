@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark counterpart of values/themes.xml: the platform window is visible
+         before Compose draws, so a light parent would flash white on cold launch
+         in dark mode. -->
+    <style name="Theme.EdgeVol" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -1,65 +1,171 @@
 package com.vol.edge.ui
 
+import android.Manifest
+import android.app.ForegroundServiceStartNotAllowedException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.vol.edge.data.EdgeSettings
+import com.vol.edge.data.SettingsRepository
+import com.vol.edge.overlay.EdgeOverlayService
+import com.vol.edge.ui.screens.SettingsScreen
 import com.vol.edge.ui.theme.EdgeVolTheme
+import kotlinx.coroutines.launch
 
 /**
  * Launcher activity.
  *
- * Hosts the settings and permission onboarding UI; only a placeholder screen exists
- * in the current scaffold.
+ * Hosts the settings and permission onboarding UI. Permission state is re-read on
+ * every ON_RESUME because overlay access is granted in a separate Android Settings
+ * screen and can change while this activity is in the background.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
             EdgeVolTheme {
-                EdgeVolPlaceholder()
+                SettingsRoute()
             }
         }
     }
 }
 
 @Composable
-private fun EdgeVolPlaceholder(modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = "EdgeVol",
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-                text = "Hybrid edge volume gesture",
-                style = MaterialTheme.typography.bodyMedium,
-            )
+private fun SettingsRoute() {
+    val context = LocalContext.current
+    val repository = remember { SettingsRepository.create(context) }
+    val scope = rememberCoroutineScope()
+    val settings by repository.settings.collectAsState(initial = EdgeSettings())
+
+    var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    var hasNotificationPermission by remember {
+        mutableStateOf(notificationPermissionGranted(context))
+    }
+    var resumeCount by remember { mutableIntStateOf(0) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> hasNotificationPermission = granted }
+
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { hasOverlayPermission = Settings.canDrawOverlays(context) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasOverlayPermission = Settings.canDrawOverlays(context)
+                hasNotificationPermission = notificationPermissionGranted(context)
+                resumeCount++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Restarts a service the OS killed while the app was backgrounded, and covers
+    // the first DataStore emission after launch. start() is harmless when the
+    // service is already running.
+    LaunchedEffect(settings.enabled, hasOverlayPermission, resumeCount) {
+        if (settings.enabled && hasOverlayPermission) {
+            startOverlayService(context)
         }
     }
+
+    SettingsScreen(
+        settings = settings,
+        hasOverlayPermission = hasOverlayPermission,
+        hasNotificationPermission = hasNotificationPermission,
+        onRequestOverlayPermission = {
+            overlayPermissionLauncher.launch(
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:${context.packageName}"),
+                ),
+            )
+        },
+        onRequestNotificationPermission = {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        },
+        onToggleEnabled = { enabled ->
+            scope.launch {
+                repository.updateEnabled(enabled)
+                if (enabled) startOverlayService(context) else EdgeOverlayService.stop(context)
+            }
+        },
+        onSelectEdgeSide = { side -> scope.launch { repository.updateEdgeSide(side) } },
+        onVerticalPositionChange = { percent ->
+            scope.launch { repository.updateVerticalPositionPercent(percent) }
+        },
+        onHandleHeightChange = { heightDp ->
+            scope.launch { repository.updateHandleHeightDp(heightDp) }
+        },
+        onHandleWidthChange = { widthDp ->
+            scope.launch { repository.updateHandleWidthDp(widthDp) }
+        },
+        onHandleOpacityChange = { opacity ->
+            scope.launch { repository.updateHandleOpacity(opacity) }
+        },
+        onDragSensitivityChange = { dpPerStep ->
+            scope.launch { repository.updateDragSensitivityDpPerStep(dpPerStep) }
+        },
+        onAutoDismissChange = { dismissMs ->
+            scope.launch { repository.updateAutoDismissMs(dismissMs) }
+        },
+        onHapticsChange = { enabled ->
+            scope.launch { repository.updateHapticsEnabled(enabled) }
+        },
+        onAutoHideLandscapeChange = { enabled ->
+            scope.launch { repository.updateAutoHideInLandscape(enabled) }
+        },
+        onStartOnBootChange = { enabled ->
+            scope.launch { repository.updateStartOnBoot(enabled) }
+        },
+    )
 }
 
-@Preview(showBackground = true)
-@Composable
-private fun EdgeVolPlaceholderPreview() {
-    EdgeVolTheme {
-        EdgeVolPlaceholder()
+private fun notificationPermissionGranted(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS,
+        ) == PackageManager.PERMISSION_GRANTED
+
+private fun startOverlayService(context: Context) {
+    try {
+        EdgeOverlayService.start(context)
+    } catch (_: ForegroundServiceStartNotAllowedException) {
+        // Android 12+ can refuse a foreground-service start from the background;
+        // the next ON_RESUME retries.
+    } catch (_: SecurityException) {
+        // Overlay permission was revoked between the check and the start.
     }
 }
