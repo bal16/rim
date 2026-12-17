@@ -150,6 +150,7 @@ private fun openNotificationChannelSettings(context: Context) {
         putExtra(Settings.EXTRA_CHANNEL_ID, EdgeOverlayService.NOTIFICATION_CHANNEL_ID)
     }
     try {
+        EdgeOverlayService.ensureNotificationChannel(context)
         context.startActivity(channelIntent)
     } catch (_: ActivityNotFoundException) {
         context.startActivity(

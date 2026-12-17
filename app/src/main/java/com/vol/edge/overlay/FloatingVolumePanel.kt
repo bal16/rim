@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.RingVolume
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -260,7 +261,7 @@ private fun ExpandedPanel(
                         imageVector = stream.icon,
                         contentDescription = stream.displayName,
                         modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = LocalContentColor.current.copy(alpha = 0.78f),
                     )
                     Spacer(Modifier.height(4.dp))
                     VerticalVolumeSlider(
@@ -290,7 +291,7 @@ private fun VerticalVolumeSlider(
     modifier: Modifier = Modifier,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
-    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+    val trackColor = LocalContentColor.current.copy(alpha = 0.16f)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnUserInteraction by rememberUpdatedState(onUserInteraction)
     val min = state.min

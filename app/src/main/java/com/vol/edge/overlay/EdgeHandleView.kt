@@ -76,7 +76,9 @@ class EdgeHandleView(
         if (!isPressed) return@Runnable
         isRepositioning = true
         gestureTracker.onCancel()
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (hapticsEnabled) {
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
         onRepositionStart?.invoke()
         invalidate()
     }

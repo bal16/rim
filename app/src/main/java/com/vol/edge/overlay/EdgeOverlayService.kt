@@ -277,8 +277,14 @@ class EdgeOverlayService : Service() {
     ) {
         val safe = safeBounds()
         val params = handle.layoutParams as? WindowManager.LayoutParams ?: return
-        val maxTop = (safe.bottom - handle.height).coerceAtLeast(safe.top)
-        val newY = (rawY - handle.height / 2f).roundToInt().coerceIn(safe.top, maxTop)
+        // Match the persisted 0.15..0.80 window so a drag cannot park the handle
+        // outside the range that handleLayoutParams() would restore it to.
+        val availableRange = (safe.bottom - safe.top - handle.height).coerceAtLeast(0)
+        val minTop = safe.top +
+            (availableRange * EdgeSettings.VERTICAL_POSITION_PERCENT_MIN).roundToInt()
+        val maxTop = safe.top +
+            (availableRange * EdgeSettings.VERTICAL_POSITION_PERCENT_MAX).roundToInt()
+        val newY = (rawY - handle.height / 2f).roundToInt().coerceIn(minTop, maxTop)
         if (settings.edgeSide != EdgeSide.BOTH) {
             val targetRight = rawX >= windowManager.currentWindowMetrics.bounds.width() / 2f
             params.gravity = Gravity.TOP or (if (targetRight) Gravity.RIGHT else Gravity.LEFT)
@@ -633,21 +639,7 @@ class EdgeOverlayService : Service() {
         )
     }
 
-    private fun createNotificationChannel() {
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            NOTIFICATION_CHANNEL_ID,
-            "Edge volume overlay",
-            NotificationManager.IMPORTANCE_MIN,
-        ).apply {
-            description = "Keeps the edge volume handle running."
-            setShowBadge(false)
-            setSound(null, null)
-            enableVibration(false)
-        }
-        manager.createNotificationChannel(channel)
-    }
+    private fun createNotificationChannel() = ensureNotificationChannel(this)
 
     private fun startForegroundWithType() {
         val notification = buildNotification()
@@ -706,7 +698,7 @@ class EdgeOverlayService : Service() {
         private const val PILL_AUTO_HIDE_MS = 1000L
         private const val PANEL_GAP_DP = 8
         private const val PANEL_BLUR_RADIUS_DP = 28f
-        private const val TAP_TOGGLE_DEBOUNCE_MS = 250L
+        private const val TAP_TOGGLE_DEBOUNCE_MS = 350L
 
         /** Starts the overlay foreground service. */
         fun start(context: Context) {
@@ -719,6 +711,28 @@ class EdgeOverlayService : Service() {
         /** Stops the overlay foreground service. */
         fun stop(context: Context) {
             context.stopService(Intent(context, EdgeOverlayService::class.java))
+        }
+
+        /**
+         * Creates the foreground-service channel if it does not exist yet.
+         *
+         * Shared with MainActivity because the channel settings screen needs the
+         * channel to exist before it can be opened.
+         */
+        fun ensureNotificationChannel(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(NOTIFICATION_CHANNEL_ID) != null) return
+            val channel = NotificationChannel(
+                NOTIFICATION_CHANNEL_ID,
+                "Edge volume overlay",
+                NotificationManager.IMPORTANCE_MIN,
+            ).apply {
+                description = "Keeps the edge volume handle running."
+                setShowBadge(false)
+                setSound(null, null)
+                enableVibration(false)
+            }
+            manager.createNotificationChannel(channel)
         }
     }
 }
