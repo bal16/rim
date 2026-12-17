@@ -1,0 +1,108 @@
+# EdgeVol
+
+![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%20You-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
+![Offline](https://img.shields.io/badge/Network-100%25%20Offline-0F9D58?style=flat-square)
+![Banking Safe](https://img.shields.io/badge/M--Banking-Safe%20(No%20Shizuku%20%2F%20No%20Accessibility)-success?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
+
+**EdgeVol** (`com.vol.edge`) is a Pixel-first, 100% pure-Kotlin Android utility that brings a Samsung-style **Hybrid Edge Volume Gesture & Mini Floating Slider** to standard Android devices—without Shizuku, ADB, root, `AccessibilityService`, or `INTERNET` permission—keeping it safe alongside mobile banking and finance apps.
+
+---
+
+## Key Features
+
+- **Hybrid Edge Interaction**
+  - **Vertical Drag**: Slide up or down directly on the edge handle to adjust **Media** volume in real time with subtle haptic ticks (`CLOCK_TICK`) and a lightweight `MiniVolumePillView` readout.
+  - **Tap**: Toggle the Material You **Floating Volume Panel** (Media slider, Mute/Unmute, and expandable **Ring**, **Alarm**, and **Notification** sliders), synced live with hardware volume keys and auto-dismissed on timeout or outside touch.
+  - **Long-Press (450 ms)**: Drag the handle directly to any vertical position—or snap across left/right edges—and persist automatically.
+- **Pixel Full-Screen Gesture Safety**
+  - Registers `ViewCompat.setSystemGestureExclusionRects` strictly `<= 200dp` (configurable `60dp–160dp`), leaving >80% of screen edges free for Pixel's native Back gesture.
+  - Immediately yields horizontal swipes (`|dx| > |dy|`) to the system Back gesture.
+  - Excludes status bar, navigation gesture bar, and display cutout insets, and shifts dynamically above the software keyboard (`IME`) when open.
+- **Custom Edge Templates & 0%–100% Opacity**
+  - Choose between **Pill**, **Thin Line**, **Edge Tab** (Samsung-style grip), or **Ghost** (invisible at idle, reveals on touch), with opacity ranging from `0% (Hidden)` to `100%`.
+- **Clean Systray Notification UX**
+  - On Android 13+, `EdgeOverlayService` runs cleanly without requiring `POST_NOTIFICATIONS` permission at onboarding, keeping the status bar clutter-free, plus a 1-tap shortcut to manage/hide the notification channel.
+
+---
+
+## Architecture
+
+EdgeVol uses a **Hybrid View + On-Demand ComposeView** architecture: the 24/7 edge handle and drag readout pill are plain Android `View` subclasses (zero Compose overhead at idle), while the floating panel is mounted on demand via `OverlayLifecycleOwner` and destroyed immediately on dismiss.
+
+```mermaid
+flowchart LR
+    UI["MainActivity (SettingsScreen)"] --> Repo["SettingsRepository (DataStore)"]
+    Repo --> Service["EdgeOverlayService (specialUse FGS)"]
+    Service --> Handle["EdgeHandleView (24/7 View)"]
+    Service --> Pill["MiniVolumePillView (Drag View)"]
+    Service --> Panel["FloatingVolumePanel (On-Demand ComposeView)"]
+    Owner["OverlayLifecycleOwner"] -.-> Panel
+    Handle -->|"Vertical Drag / Tap"| Service
+    Service --> Audio["VolumeController (AudioManager, DND-safe)"]
+    Observer["VolumeChangeObserver"] -->|"System Volume Sync"| Service
+```
+
+### Edge Gesture State Machine
+
+```mermaid
+stateDiagram-v2
+    [*] --> IDLE
+    IDLE --> PENDING: "onDown (x, y, time)"
+    PENDING --> IGNORED_HORIZONTAL: "abs(dx) > slop and abs(dx) > abs(dy) -> Yield to Pixel Back"
+    PENDING --> DRAGGING: "abs(dy) >= slop and abs(dy) >= abs(dx)"
+    PENDING --> REPOSITIONING: "Long-Press (450 ms)"
+    PENDING --> IDLE: "onUp <= 300 ms -> Toggle Floating Panel"
+    DRAGGING --> DRAGGING: "onMove -> VolumeStep (+1 / -1)"
+    DRAGGING --> IDLE: "onUp / onCancel -> DragEnded"
+    REPOSITIONING --> IDLE: "onUp -> Persist Y% & EdgeSide"
+    IGNORED_HORIZONTAL --> IDLE: "onUp / onCancel"
+```
+
+---
+
+## Permissions & Banking-App Safety
+
+| Mechanism / Permission | Status | Purpose / Reason |
+| :--- | :--- | :--- |
+| `SYSTEM_ALERT_WINDOW` | **Used** | Renders the edge handle, drag pill, and floating panel (`TYPE_APPLICATION_OVERLAY`). Banking apps using Android 12+ `setHideOverlayWindows(true)` automatically hide overlays on sensitive screens. |
+| `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_SPECIAL_USE` | **Used** | Keeps `EdgeOverlayService` alive with `PROPERTY_SPECIAL_USE_FGS_SUBTYPE="edge_volume_overlay"`. |
+| `POST_NOTIFICATIONS` | **Optional** | Declared for Android 13+ notification channel control; not required for the service to run. |
+| `RECEIVE_BOOT_COMPLETED` | **Optional** | Restarts the overlay after reboot only when *Start on Boot* is enabled. |
+| `INTERNET` | **Forbidden** | 100% offline—zero telemetry, zero network requests. |
+| `AccessibilityService` / Shizuku / ADB / Root | **Forbidden** | Never used, preventing RASP security blocks on mobile banking and finance apps. |
+
+---
+
+## Project Structure
+
+```text
+app/src/main/java/com/vol/edge/
+├── EdgeVolApp.kt
+├── data/        # EdgeSettings, EdgeSide, HandleStyle, SettingsRepository (DataStore)
+├── audio/       # AudioStreamType, VolumeController, VolumeChangeObserver
+├── overlay/     # EdgeGestureTracker, EdgeHandleView, MiniVolumePillView,
+│                # OverlayLifecycleOwner, FloatingVolumePanel, EdgeOverlayService, BootReceiver
+└── ui/          # MainActivity, theme/, screens/SettingsScreen.kt
+```
+
+---
+
+## Build & Test
+
+Load your local Android SDK / JDK 17 environment and run:
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).
