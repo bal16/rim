@@ -42,6 +42,11 @@ app/src/main/java/com/vol/edge/
 - **Functions**: `camelCase` verb-first (`adjustMediaVolume`, `updateExclusionRects`, `dismissPanel`). `@Composable` functions returning `Unit` use `PascalCase` nouns (`FloatingVolumePanel`, `SettingsScreen`).
 - **Variables & Constants**: `camelCase` for properties/locals; `UPPER_SNAKE_CASE` for `const val`; private backing state prefixed with `_` (e.g., `_settings`).
 
+## Project Skills
+- Project-scoped skills are installed under `.agents/skills/`:
+  - `ponytail`: Keep changes minimal, focused, and free of bloat or over-engineering (YAGNI).
+  - `caveman`: Keep internal/agent reports terse and high-signal without losing technical facts (note: user-facing replies still follow the Language Convention below).
+
 ## Language Convention
 - **Code, Comments, Docs, and Commit Messages**: Always write in clear, idiomatic **English** (identifiers, KDoc, inline comments, `docs/*.md`, `AGENTS.md`, git commit messages).
 - **User Interaction**: Always communicate with the user in **Indonesian** (Bahasa Indonesia).
