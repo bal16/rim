@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
  * cannot silently change behavior.
  */
 @RunWith(RobolectricTestRunner::class)
-class SettingsScreenTest {
+class SettingsContentTest {
 
     @get:Rule
     val composeRule = createComposeRule()
@@ -28,7 +28,7 @@ class SettingsScreenTest {
         var grantRequested = false
         composeRule.setContent {
             EdgeVolTheme {
-                SettingsScreen(
+                SettingsContent(
                     settings = EdgeSettings(),
                     hasOverlayPermission = false,
                     onRequestOverlayPermission = { grantRequested = true },
