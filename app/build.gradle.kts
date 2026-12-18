@@ -46,7 +46,10 @@ android {
             if (releaseSigning != null) {
                 signingConfig = releaseSigning
             }
-            isMinifyEnabled = false
+            // R8 + resource shrinking: without this the release APK ships the
+            // full material-icons-extended set (~40MB of dex before shrinking).
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
