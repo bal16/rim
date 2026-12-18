@@ -18,8 +18,34 @@ android {
         versionName = "0.1.0"
     }
 
+    // Release signing is opt-in via CI/local env vars (Thumbwave pattern):
+    // without them there is no signing config and assembleRelease stays
+    // unsigned, while the release workflow falls back to the debug APK.
+    signingConfigs {
+        val keystoreFile = System.getenv("RIM_KEYSTORE_FILE")
+        val keystorePassword = System.getenv("RIM_KEYSTORE_PASSWORD")
+        val keyAliasEnv = System.getenv("RIM_KEY_ALIAS")
+        val keyPasswordEnv = System.getenv("RIM_KEY_PASSWORD")
+        if (!keystoreFile.isNullOrBlank() &&
+            !keystorePassword.isNullOrBlank() &&
+            !keyAliasEnv.isNullOrBlank() &&
+            !keyPasswordEnv.isNullOrBlank()
+        ) {
+            create("release") {
+                storeFile = file(keystoreFile)
+                storePassword = keystorePassword
+                keyAlias = keyAliasEnv
+                keyPassword = keyPasswordEnv
+            }
+        }
+    }
+
     buildTypes {
         release {
+            val releaseSigning = signingConfigs.findByName("release")
+            if (releaseSigning != null) {
+                signingConfig = releaseSigning
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
