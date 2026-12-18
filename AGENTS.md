@@ -1,7 +1,7 @@
 # AGENTS.md — EdgeVol
 
 ## Project Summary
-`EdgeVol` (`com.vol.edge`) is a Pixel-first, 100% pure-Kotlin Android application (`minSdk = 31`, `targetSdk = 35`, `compileSdk = 35`) that provides a Samsung-style Hybrid Edge Volume Gesture & Mini Floating Slider without Shizuku, ADB, root, or `AccessibilityService`, keeping it completely safe alongside mobile banking and finance apps.
+`EdgeVol` (`dev.blly.rim`) is a Pixel-first, 100% pure-Kotlin Android application (`minSdk = 31`, `targetSdk = 35`, `compileSdk = 35`) that provides a Samsung-style Hybrid Edge Volume Gesture & Mini Floating Slider without Shizuku, ADB, root, or `AccessibilityService`, keeping it completely safe alongside mobile banking and finance apps.
 
 ## Build & Verify Commands
 Always load the local Android toolchain and Gradle user home before running Gradle:
@@ -27,7 +27,7 @@ source /home/bal/App/android/env.sh && export GRADLE_USER_HOME=/home/bal/.gradle
 
 ## Folder Structure Convention
 ```text
-app/src/main/java/com/vol/edge/
+app/src/main/java/dev/blly/rim/
   EdgeVolApp.kt
   data/        # SettingsRepository (DataStore), EdgeSettings, EdgeSide
   audio/       # VolumeController, AudioStreamType, VolumeChangeObserver

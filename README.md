@@ -83,7 +83,7 @@ stateDiagram-v2
 ## Project Structure
 
 ```text
-app/src/main/java/com/vol/edge/
+app/src/main/java/dev/blly/rim/
 ├── EdgeVolApp.kt
 ├── data/        # EdgeSettings, EdgeSide, HandleStyle, SettingsRepository (DataStore)
 ├── audio/       # AudioStreamType, VolumeController, VolumeChangeObserver
