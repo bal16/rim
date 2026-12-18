@@ -1,4 +1,4 @@
-# EdgeVol
+# Rim
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)
@@ -7,7 +7,7 @@
 ![Banking Safe](https://img.shields.io/badge/M--Banking-Safe%20(No%20Shizuku%20%2F%20No%20Accessibility)-success?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-**EdgeVol** (`com.vol.edge`) is a Pixel-first, 100% pure-Kotlin Android utility that brings a Samsung-style **Hybrid Edge Volume Gesture & Mini Floating Slider** to standard Android devices—without Shizuku, ADB, root, `AccessibilityService`, or `INTERNET` permission—keeping it safe alongside mobile banking and finance apps.
+**Rim** (`com.vol.edge`) is a Pixel-first, 100% pure-Kotlin Android utility that brings a Samsung-style **Hybrid Edge Volume Gesture & Mini Floating Slider** to standard Android devices—without Shizuku, ADB, root, `AccessibilityService`, or `INTERNET` permission—keeping it safe alongside mobile banking and finance apps.
 
 ---
 
@@ -32,7 +32,7 @@
 
 ## Architecture
 
-EdgeVol uses a **Hybrid View + On-Demand ComposeView** architecture: the 24/7 edge handle and drag readout pill are plain Android `View` subclasses (zero Compose overhead at idle), while the floating panel is mounted on demand via `OverlayLifecycleOwner` and destroyed immediately on dismiss.
+Rim uses a **Hybrid View + On-Demand ComposeView** architecture: the 24/7 edge handle and drag readout pill are plain Android `View` subclasses (zero Compose overhead at idle), while the floating panel is mounted on demand via `OverlayLifecycleOwner` and destroyed immediately on dismiss.
 
 ```mermaid
 flowchart LR

@@ -1,0 +1,56 @@
+{
+  "brand": "Rim",
+  "tagline": "Volume, from the edge.",
+  "brief": "An Android utility that brings Samsung-style edge volume gestures to Pixel-first devices: vertical drag on an edge handle for media volume, tap for a floating panel. 100% offline, no Shizuku, Accessibility, root or internet \u2014 safe beside banking apps. The name replaces the placeholder EdgeVol after a full naming evaluation.",
+  "adjectives": [
+    "calm & safe",
+    "premium minimal",
+    "light & tactile",
+    "precise"
+  ],
+  "criteria": "Success: recognisable at 16 px, works in one colour, feels calm and banking-safe, distinct from generic Play Store volume apps (Gesture Volume: Edge Control, Easy Slider).",
+  "industry": "consumer-app",
+  "mockups": [
+    "app-icon",
+    "readme",
+    "website",
+    "terminal",
+    "favicon-tab",
+    "social"
+  ],
+  "nav": [
+    "Features",
+    "Privacy",
+    "Download"
+  ],
+  "brand_color": "#0B57D0",
+  "greyscale": false,
+  "designer": "EdgeVol project",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Rim Pill",
+      "symbol": "rim-symbol.svg",
+      "lockup": "rim-lockup-horizontal.svg",
+      "idea": "A single vertical pill sitting at the rim \u2014 the product's edge handle reduced to one shape.",
+      "rationale": [
+        "Literally our Pill handle template; the mark is the interaction",
+        "Survives 16 px and one-colour reproduction",
+        "Quiet until touched \u2014 matches the Ghost handle philosophy"
+      ],
+      "stacked": "rim-lockup-stacked.svg",
+      "avatar": "variants/rim-symbol-app-icon.svg",
+      "symbol_on_tile": "variants/rim-symbol-app-icon.svg",
+      "lockup_on_dark": "variants/rim-lockup-horizontal-white.svg",
+      "stacked_on_dark": "variants/rim-lockup-stacked-white.svg"
+    }
+  ],
+  "recommendation": "Rim Pill \u2014 the most minimal ownable idea, strongest at small sizes, and it seeds the whole icon system (handle templates, adaptive icon, favicon).",
+  "next_steps": [
+    "Trademark/domain/handle clearance for the name Rim",
+    "Copy kit into the repo when workspace disk space is freed",
+    "Adopt in app: adaptive icon, Settings header, README header"
+  ],
+  "final": true,
+  "tile_color": "#111318"
+}
