@@ -1,10 +1,31 @@
 {
   "skills": {
+    "brand-identity": {
+      "commit": "4a0a8b5b7a0f64bf0fc551978a18a591670a5223",
+      "computedHash": "cc7cfba9ec4c23654417fc2faeab118fd32cd6cf10eb325753667794246e0695",
+      "skillPath": "skills/brand-identity/SKILL.md",
+      "source": "arnabbagxd/Brand-building-skills",
+      "sourceType": "github"
+    },
+    "brand-naming": {
+      "commit": "4a0a8b5b7a0f64bf0fc551978a18a591670a5223",
+      "computedHash": "c30afc64d46f2b3fcc5f7c73e16ffd8a8ce42d4d7f486bdb3f238a460a7d5f76",
+      "skillPath": "skills/brand-naming/SKILL.md",
+      "source": "arnabbagxd/Brand-building-skills",
+      "sourceType": "github"
+    },
     "caveman": {
       "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
       "computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31",
       "skillPath": "skills/caveman/SKILL.md",
       "source": "JuliusBrussee/caveman",
+      "sourceType": "github"
+    },
+    "logo-design": {
+      "commit": "9e92d677c1c4b971c13f492d62d81a3de7d27442",
+      "computedHash": "1e43981509936ee4ba378f9cff590f5e547a6ed3d8b9a65ece6a43473b671ed1",
+      "skillPath": "skills/logo-design/SKILL.md",
+      "source": "kaankiziltug/logo-design-skill",
       "sourceType": "github"
     },
     "ponytail": {
