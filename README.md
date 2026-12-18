@@ -1,6 +1,7 @@
 # Rim
 
 [![CI](https://github.com/bal16/rim/actions/workflows/ci.yml/badge.svg)](https://github.com/bal16/rim/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/bal16/rim?style=flat-square)](https://github.com/bal16/rim/releases/latest)
 ![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-12%2B%20(API%2031--35)-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%20You-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)
