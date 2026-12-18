@@ -1,6 +1,8 @@
 package com.vol.edge.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,7 +12,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -30,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.vol.edge.data.EdgeSettings
@@ -204,7 +209,14 @@ private fun SettingsHeader(active: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(text = "EdgeVol", style = MaterialTheme.typography.headlineMedium)
+            // Rim pill brand mark: the edge handle reduced to one shape (docs/branding/).
+            Box(
+                modifier = Modifier
+                    .size(width = 10.dp, height = 30.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+            Text(text = "rim", style = MaterialTheme.typography.headlineMedium)
             StatusBadge(active = active)
         }
         Text(
@@ -408,7 +420,7 @@ private fun NotificationChannelRow(onOpenNotificationChannelSettings: () -> Unit
             }
         }
         Text(
-            text = "Keep the status bar clean — turning off the notification channel will not stop EdgeVol.",
+            text = "Keep the status bar clean — turning off the notification channel will not stop Rim.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
