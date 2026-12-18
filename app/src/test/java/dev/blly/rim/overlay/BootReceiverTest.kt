@@ -53,6 +53,13 @@ class BootReceiverTest {
 
     @Test
     fun bootCompleted_withDefaultDisabledSettings_doesNotStartService() {
+        // Explicit precondition: the shared DataStore may carry writes from
+        // sibling tests in the same sandbox.
+        runBlocking {
+            val repository = SettingsRepository.create(context)
+            repository.updateEnabled(false)
+            repository.updateStartOnBoot(false)
+        }
         BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         assertNull(awaitServiceStart(timeoutMs = 3_000))
