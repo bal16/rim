@@ -66,11 +66,18 @@ jobs:
           fi
           (cd dist && sha256sum *.apk > SHA256SUMS)
 
+      - name: Generate changelog
+        id: cliff
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: --latest --tag "${{ github.ref_name }}" --strip header
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "Rim v${{ steps.meta.outputs.version }}"
-          generateReleaseNotes: true
+          body: ${{ steps.cliff.outputs.content }}
           prerelease: ${{ steps.apk.outputs.prerelease }}
           files: |
             dist/*.apk
