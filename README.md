@@ -7,7 +7,7 @@
 ![Banking Safe](https://img.shields.io/badge/M--Banking-Safe%20(No%20Shizuku%20%2F%20No%20Accessibility)-success?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
-**Rim** (`com.vol.edge`) is a Pixel-first, 100% pure-Kotlin Android utility that brings a Samsung-style **Hybrid Edge Volume Gesture & Mini Floating Slider** to standard Android devices—without Shizuku, ADB, root, `AccessibilityService`, or `INTERNET` permission—keeping it safe alongside mobile banking and finance apps.
+**Rim** (`dev.blly.rim`) is a Pixel-first, 100% pure-Kotlin Android utility that brings a Samsung-style **Hybrid Edge Volume Gesture & Mini Floating Slider** to standard Android devices—without Shizuku, ADB, root, `AccessibilityService`, or `INTERNET` permission—keeping it safe alongside mobile banking and finance apps.
 
 ---
 

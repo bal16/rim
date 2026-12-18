@@ -9,7 +9,9 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.vol.edge"
+        // Device/Play identity (dev.<owner>.<app> convention). Namespace above
+        // stays com.vol.edge: it is only the Kotlin package, invisible to users.
+        applicationId = "dev.blly.rim"
         minSdk = 31
         targetSdk = 35
         versionCode = 1
