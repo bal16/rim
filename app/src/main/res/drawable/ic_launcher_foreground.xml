@@ -4,18 +4,10 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Edge handle pill, kept inside the 66dp adaptive-icon safe zone. -->
+    <!-- Rim pill brand mark, centred in the 66dp adaptive-icon safe zone
+         (max extent 28dp from centre) so circle/squircle/teardrop masks
+         never clip it. White on the Ink tile matches the logo kit app icon. -->
     <path
-        android:fillColor="#FF7DD3FC"
-        android:pathData="M72,36h8a4,4 0 0 1 4,4v28a4,4 0 0 1 -4,4h-8a4,4 0 0 1 -4,-4v-28a4,4 0 0 1 4,-4z" />
-    <!-- Volume level bars. -->
-    <path
-        android:fillColor="#FFE2E8F0"
-        android:pathData="M32,54h22v6h-22z" />
-    <path
-        android:fillColor="#FFE2E8F0"
-        android:pathData="M32,44h14v6h-14z" />
-    <path
-        android:fillColor="#FFE2E8F0"
-        android:pathData="M32,64h14v6h-14z" />
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,26a10,10 0 0 1 10,10v36a10,10 0 0 1 -10,10a10,10 0 0 1 -10,-10v-36a10,10 0 0 1 10,-10z" />
 </vector>
