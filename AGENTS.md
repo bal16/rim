@@ -9,6 +9,7 @@ Always load the local Android toolchain and Gradle user home before running Grad
 source /home/bal/App/android/env.sh && export GRADLE_USER_HOME=/home/bal/.gradle && ./gradlew assembleDebug
 source /home/bal/App/android/env.sh && export GRADLE_USER_HOME=/home/bal/.gradle && ./gradlew testDebugUnitTest
 ```
+Unit tests run headless on the JVM (Robolectric for Compose UI and Android views, `isIncludeAndroidResources = true`); no emulator or device is needed.
 
 ## Hard Guardrails (Non-Negotiable)
 - **100% Pure Kotlin**: Only `.kt` and `.kts` source/build files. Zero `.java` files.
@@ -29,11 +30,12 @@ source /home/bal/App/android/env.sh && export GRADLE_USER_HOME=/home/bal/.gradle
 ```text
 app/src/main/java/dev/blly/rim/
   EdgeVolApp.kt
-  data/        # SettingsRepository (DataStore), EdgeSettings, EdgeSide
+  data/        # SettingsRepository (DataStore), EdgeSettings, EdgeSide, HandleStyle, PanelStyle
   audio/       # VolumeController, AudioStreamType, VolumeChangeObserver
-  overlay/     # EdgeOverlayService, EdgeHandleView, MiniVolumePillView,
-               # FloatingVolumePanel, OverlayLifecycleOwner, BootReceiver
-  ui/          # MainActivity, theme/, components/, screens/
+  overlay/     # EdgeOverlayService, EdgeHandleView, MiniVolumePillView, EdgeGestureTracker,
+               # OverlayLifecycleOwner, BootReceiver, FloatingVolumePanel + panel components
+  ui/          # MainActivity, theme/, screens/ (SettingsScreen stateful, SettingsContent
+               # stateless, components/)
 ```
 
 ## Naming Conventions

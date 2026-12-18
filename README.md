@@ -85,11 +85,14 @@ stateDiagram-v2
 ```text
 app/src/main/java/dev/blly/rim/
 ├── EdgeVolApp.kt
-├── data/        # EdgeSettings, EdgeSide, HandleStyle, SettingsRepository (DataStore)
+├── data/        # EdgeSettings, EdgeSide, HandleStyle, PanelStyle, SettingsRepository (DataStore)
 ├── audio/       # AudioStreamType, VolumeController, VolumeChangeObserver
-├── overlay/     # EdgeGestureTracker, EdgeHandleView, MiniVolumePillView,
-│                # OverlayLifecycleOwner, FloatingVolumePanel, EdgeOverlayService, BootReceiver
-└── ui/          # MainActivity, theme/, screens/SettingsScreen.kt
+├── overlay/     # EdgeOverlayService, EdgeHandleView, MiniVolumePillView, EdgeGestureTracker,
+│                # OverlayLifecycleOwner, BootReceiver, FloatingVolumePanel (host) and its
+│                # components: CompactVolumePanel, ExpandedVolumePanel, VerticalVolumeSlider,
+│                # PanelAppearance
+└── ui/          # MainActivity, theme/, screens/ (SettingsScreen stateful entry point,
+                 # SettingsContent stateless UI, components/)
 ```
 
 ---
@@ -104,6 +107,8 @@ Load your local Android SDK / JDK 17 environment and run:
 ```
 
 The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+UI and state tests run headless on the JVM with Robolectric and the Compose testing API (`app/src/test/`); no emulator or device is required.
 
 ---
 
