@@ -38,6 +38,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Robolectric downloads its ~191 MB android-all-instrumented jar into
+      # ~/.m2 at test runtime; setup-gradle only caches ~/.gradle, so without
+      # this every fresh runner re-downloads it.
+      - name: Cache Robolectric android-all artifact
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
       - name: Run unit tests and lint
         run: ./gradlew testDebugUnitTest lintDebug
 
