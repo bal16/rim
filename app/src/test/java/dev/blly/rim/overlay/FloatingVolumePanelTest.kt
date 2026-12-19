@@ -39,7 +39,6 @@ class FloatingVolumePanelTest {
     private fun setPanel(
         streams: Map<AudioStreamType, StreamVolumeState>,
         panelStyle: PanelStyle = PanelStyle.SOLID,
-        crossWindowBlurEnabled: Boolean = false,
         onToggleMute: (AudioStreamType) -> Unit = {},
         onDismiss: () -> Unit = {},
     ) {
@@ -51,7 +50,6 @@ class FloatingVolumePanelTest {
                 onUserInteraction = {},
                 onDismiss = onDismiss,
                 panelStyle = panelStyle,
-                crossWindowBlurEnabled = crossWindowBlurEnabled,
             )
         }
     }
@@ -104,22 +102,19 @@ class FloatingVolumePanelTest {
     }
 
     @Test
-    fun liquidGlassStyle_withBlur_renders() = assertStyleRenders(PanelStyle.LIQUID_GLASS, true)
+    fun liquidGlassStyle_renders() = assertStyleRenders(PanelStyle.LIQUID_GLASS)
 
     @Test
-    fun liquidGlassStyle_withoutBlur_renders() = assertStyleRenders(PanelStyle.LIQUID_GLASS, false)
+    fun transparentStyle_renders() = assertStyleRenders(PanelStyle.TRANSPARENT)
 
     @Test
-    fun transparentStyle_renders() = assertStyleRenders(PanelStyle.TRANSPARENT, false)
+    fun amoledDarkStyle_renders() = assertStyleRenders(PanelStyle.AMOLED_DARK)
 
     @Test
-    fun amoledDarkStyle_renders() = assertStyleRenders(PanelStyle.AMOLED_DARK, false)
+    fun tintedStyle_renders() = assertStyleRenders(PanelStyle.TINTED)
 
-    @Test
-    fun tintedStyle_renders() = assertStyleRenders(PanelStyle.TINTED, false)
-
-    private fun assertStyleRenders(style: PanelStyle, blurEnabled: Boolean) {
-        setPanel(streams(), panelStyle = style, crossWindowBlurEnabled = blurEnabled)
+    private fun assertStyleRenders(style: PanelStyle) {
+        setPanel(streams(), panelStyle = style)
         composeRule.onNodeWithText("50%").assertExists()
         composeRule.onNodeWithContentDescription("Expand volume panel").assertExists()
     }

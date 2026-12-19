@@ -1,5 +1,6 @@
 package dev.blly.rim.overlay
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -31,15 +32,16 @@ fun FloatingVolumePanel(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     panelStyle: PanelStyle = PanelStyle.SOLID,
-    crossWindowBlurEnabled: Boolean = false,
 ) {
     EdgeVolTheme {
         var expanded by remember { mutableStateOf(false) }
         val mediaState = streams[AudioStreamType.MEDIA] ?: return@EdgeVolTheme
-        val appearance = panelStyle.appearance(crossWindowBlurEnabled)
+        val appearance = panelStyle.appearance()
+        val shape = RoundedCornerShape(28.dp)
+        val rimBrush = appearance.rimBrush
         Surface(
-            modifier = modifier,
-            shape = RoundedCornerShape(28.dp),
+            modifier = if (rimBrush != null) modifier.border(1.dp, rimBrush, shape) else modifier,
+            shape = shape,
             color = appearance.containerColor,
             contentColor = appearance.contentColor,
             tonalElevation = appearance.tonalElevation,

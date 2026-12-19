@@ -69,13 +69,11 @@ class MiniVolumePillViewTest {
     }
 
     @Test
-    fun applyStyle_allStylesWithAndWithoutBlur_drawWithoutThrowing() {
+    fun applyStyle_allStyles_drawWithoutThrowing() {
         val view = laidOutPill()
         for (style in PanelStyle.entries) {
-            for (blurEnabled in listOf(true, false)) {
-                view.applyStyle(style, crossWindowBlurEnabled = blurEnabled)
-                view.draw(Canvas())
-            }
+            view.applyStyle(style)
+            view.draw(Canvas())
         }
     }
 }

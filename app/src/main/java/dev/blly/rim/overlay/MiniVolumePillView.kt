@@ -4,8 +4,10 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.Shader
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
@@ -56,6 +58,9 @@ class MiniVolumePillView(
     private val trackRect = RectF()
     private val fillRect = RectF()
 
+    private var liquidGlassRim = false
+    private var rimGradientHeight = 0
+
     /** Updates the shown value; [percent] is clamped into 0..100. */
     fun updateVolume(percent: Int, isMuted: Boolean) {
         this.volumePercent = percent.coerceIn(0, 100)
@@ -69,11 +74,9 @@ class MiniVolumePillView(
      *
      * Colors come from the Material You system palettes, which are read on
      * every call so a live dark-mode or wallpaper change is picked up the next
-     * time the pill is shown. [crossWindowBlurEnabled] only affects
-     * [PanelStyle.LIQUID_GLASS]: with real blur behind the window the container
-     * can be more translucent.
+     * time the pill is shown.
      */
-    fun applyStyle(panelStyle: PanelStyle, crossWindowBlurEnabled: Boolean) {
+    fun applyStyle(panelStyle: PanelStyle) {
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         // minSdk 31 guarantees the Material You system color resources exist.
@@ -116,10 +119,8 @@ class MiniVolumePillView(
             }
 
             PanelStyle.LIQUID_GLASS -> {
-                containerPaint.color = surface.withAlpha(
-                    if (crossWindowBlurEnabled) 0.42f else 0.82f,
-                )
-                borderPaint.color = Color.WHITE.withAlpha(0.35f)
+                containerPaint.color = surface.withAlpha(0.82f)
+                borderPaint.color = Color.WHITE
                 trackPaint.color = onSurface.withAlpha(0.20f)
                 fillPaint.color = accent
                 textPaint.color = onSurface
@@ -151,6 +152,10 @@ class MiniVolumePillView(
                 textPaint.color = onAccentContainer
             }
         }
+        // The lit rim is a shader rebuilt in onDraw, so clear any stale one.
+        liquidGlassRim = panelStyle == PanelStyle.LIQUID_GLASS
+        borderPaint.shader = null
+        rimGradientHeight = 0
         invalidate()
     }
 
@@ -164,6 +169,23 @@ class MiniVolumePillView(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
+
+        if (liquidGlassRim && rimGradientHeight != height) {
+            rimGradientHeight = height
+            borderPaint.shader = LinearGradient(
+                0f,
+                0f,
+                0f,
+                height.toFloat(),
+                intArrayOf(
+                    Color.WHITE.withAlpha(0.65f),
+                    Color.WHITE.withAlpha(0.08f),
+                    Color.WHITE.withAlpha(0.28f),
+                ),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
 
         val edgeInset = dp(1f)
         containerRect.set(edgeInset, edgeInset, width - edgeInset, height - edgeInset)
@@ -208,7 +230,7 @@ class MiniVolumePillView(
     )
 
     companion object {
-        /** Rounded pill corner radius, shared with the blur outline in the overlay window. */
+        /** Rounded pill corner radius used by [onDraw]. */
         const val CORNER_RADIUS_DP = 24f
 
         private const val DEFAULT_WIDTH_DP = 52f

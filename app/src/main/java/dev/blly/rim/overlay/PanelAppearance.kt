@@ -3,6 +3,7 @@ package dev.blly.rim.overlay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -14,10 +15,12 @@ internal data class PanelAppearance(
     val tonalElevation: Dp,
     val shadowElevation: Dp,
     val border: BorderStroke?,
+    /** Gradient rim drawn over the surface edge; takes precedence over [border]. */
+    val rimBrush: Brush? = null,
 )
 
 @Composable
-internal fun PanelStyle.appearance(crossWindowBlurEnabled: Boolean): PanelAppearance =
+internal fun PanelStyle.appearance(): PanelAppearance =
     when (this) {
         PanelStyle.SOLID -> PanelAppearance(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -27,14 +30,23 @@ internal fun PanelStyle.appearance(crossWindowBlurEnabled: Boolean): PanelAppear
             border = null,
         )
 
+        // Cross-window blur (FLAG_BLUR_BEHIND) is deliberately not used: Android
+        // implements it as a screen-sized layer behind the window, so it blurs
+        // the whole display and on some devices swallows touch outside the
+        // panel. Glass is emulated with translucency and a lit rim instead.
         PanelStyle.LIQUID_GLASS -> PanelAppearance(
-            containerColor = MaterialTheme.colorScheme.surface.copy(
-                alpha = if (crossWindowBlurEnabled) 0.42f else 0.80f,
-            ),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.35f)),
+            border = null,
+            // A flat stroke reads as a plain outline; a top-lit gradient reads
+            // as light catching the edge of glass.
+            rimBrush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.65f),
+                0.45f to Color.White.copy(alpha = 0.08f),
+                1f to Color.White.copy(alpha = 0.28f),
+            ),
         )
 
         PanelStyle.TRANSPARENT -> PanelAppearance(
