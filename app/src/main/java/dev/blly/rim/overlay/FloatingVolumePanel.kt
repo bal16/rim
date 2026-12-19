@@ -1,6 +1,8 @@
 package dev.blly.rim.overlay
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -39,6 +41,7 @@ fun FloatingVolumePanel(
         val appearance = panelStyle.appearance()
         val shape = RoundedCornerShape(28.dp)
         val rimBrush = appearance.rimBrush
+        val sheenBrush = appearance.sheenBrush
         Surface(
             modifier = if (rimBrush != null) modifier.border(1.dp, rimBrush, shape) else modifier,
             shape = shape,
@@ -48,22 +51,26 @@ fun FloatingVolumePanel(
             shadowElevation = appearance.shadowElevation,
             border = appearance.border,
         ) {
-            if (expanded) {
-                ExpandedVolumePanel(
-                    streams = streams,
-                    onVolumeChange = onVolumeChange,
-                    onUserInteraction = onUserInteraction,
-                    onCollapse = { expanded = false },
-                    onDismiss = onDismiss,
-                )
-            } else {
-                CompactVolumePanel(
-                    mediaState = mediaState,
-                    onVolumeChange = onVolumeChange,
-                    onToggleMute = onToggleMute,
-                    onUserInteraction = onUserInteraction,
-                    onExpand = { expanded = true },
-                )
+            // The sheen sits between the fill and the content, so the sliders
+            // stay legible while the surface still catches light at the top.
+            Box(modifier = if (sheenBrush != null) Modifier.background(sheenBrush) else Modifier) {
+                if (expanded) {
+                    ExpandedVolumePanel(
+                        streams = streams,
+                        onVolumeChange = onVolumeChange,
+                        onUserInteraction = onUserInteraction,
+                        onCollapse = { expanded = false },
+                        onDismiss = onDismiss,
+                    )
+                } else {
+                    CompactVolumePanel(
+                        mediaState = mediaState,
+                        onVolumeChange = onVolumeChange,
+                        onToggleMute = onToggleMute,
+                        onUserInteraction = onUserInteraction,
+                        onExpand = { expanded = true },
+                    )
+                }
             }
         }
     }

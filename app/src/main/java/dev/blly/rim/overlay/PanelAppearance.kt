@@ -17,6 +17,8 @@ internal data class PanelAppearance(
     val border: BorderStroke?,
     /** Gradient rim drawn over the surface edge; takes precedence over [border]. */
     val rimBrush: Brush? = null,
+    /** Soft top-lit veil drawn over the fill; sells the glass without a real blur. */
+    val sheenBrush: Brush? = null,
 )
 
 @Composable
@@ -35,7 +37,7 @@ internal fun PanelStyle.appearance(): PanelAppearance =
         // the whole display and on some devices swallows touch outside the
         // panel. Glass is emulated with translucency and a lit rim instead.
         PanelStyle.LIQUID_GLASS -> PanelAppearance(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
@@ -46,6 +48,10 @@ internal fun PanelStyle.appearance(): PanelAppearance =
                 0f to Color.White.copy(alpha = 0.65f),
                 0.45f to Color.White.copy(alpha = 0.08f),
                 1f to Color.White.copy(alpha = 0.28f),
+            ),
+            sheenBrush = Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.18f),
+                0.55f to Color.White.copy(alpha = 0f),
             ),
         )
 

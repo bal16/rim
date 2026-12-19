@@ -53,6 +53,9 @@ class MiniVolumePillView(
         textAlign = Paint.Align.CENTER
         textSize = sp(13f)
     }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
 
     private val containerRect = RectF()
     private val trackRect = RectF()
@@ -60,6 +63,7 @@ class MiniVolumePillView(
 
     private var liquidGlassRim = false
     private var rimGradientHeight = 0
+    private var sheenGradientHeight = 0
 
     /** Updates the shown value; [percent] is clamped into 0..100. */
     fun updateVolume(percent: Int, isMuted: Boolean) {
@@ -119,7 +123,7 @@ class MiniVolumePillView(
             }
 
             PanelStyle.LIQUID_GLASS -> {
-                containerPaint.color = surface.withAlpha(0.82f)
+                containerPaint.color = surface.withAlpha(0.70f)
                 borderPaint.color = Color.WHITE
                 trackPaint.color = onSurface.withAlpha(0.20f)
                 fillPaint.color = accent
@@ -155,7 +159,9 @@ class MiniVolumePillView(
         // The lit rim is a shader rebuilt in onDraw, so clear any stale one.
         liquidGlassRim = panelStyle == PanelStyle.LIQUID_GLASS
         borderPaint.shader = null
+        sheenPaint.shader = null
         rimGradientHeight = 0
+        sheenGradientHeight = 0
         invalidate()
     }
 
@@ -187,10 +193,26 @@ class MiniVolumePillView(
             )
         }
 
+        if (liquidGlassRim && sheenGradientHeight != height) {
+            sheenGradientHeight = height
+            sheenPaint.shader = LinearGradient(
+                0f,
+                0f,
+                0f,
+                height.toFloat(),
+                intArrayOf(Color.WHITE.withAlpha(0.20f), Color.TRANSPARENT),
+                floatArrayOf(0f, 0.55f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+
         val edgeInset = dp(1f)
         containerRect.set(edgeInset, edgeInset, width - edgeInset, height - edgeInset)
         val containerRadius = dp(CORNER_RADIUS_DP)
         canvas.drawRoundRect(containerRect, containerRadius, containerRadius, containerPaint)
+        if (liquidGlassRim) {
+            canvas.drawRoundRect(containerRect, containerRadius, containerRadius, sheenPaint)
+        }
         canvas.drawRoundRect(containerRect, containerRadius, containerRadius, borderPaint)
 
         val trackHalfWidth = dp(4f)
@@ -230,7 +252,7 @@ class MiniVolumePillView(
     )
 
     companion object {
-        /** Rounded pill corner radius used by [onDraw]. */
+        /** Rounded pill corner radius, shared with the sheen and rim gradients. */
         const val CORNER_RADIUS_DP = 24f
 
         private const val DEFAULT_WIDTH_DP = 52f
