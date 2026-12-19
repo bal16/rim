@@ -42,6 +42,7 @@ fun FloatingVolumePanel(
         val shape = RoundedCornerShape(28.dp)
         val rimBrush = appearance.rimBrush
         val sheenBrush = appearance.sheenBrush
+        val noiseBrush = appearance.noiseBrush
         Surface(
             modifier = if (rimBrush != null) modifier.border(1.dp, rimBrush, shape) else modifier,
             shape = shape,
@@ -53,7 +54,11 @@ fun FloatingVolumePanel(
         ) {
             // The sheen sits between the fill and the content, so the sliders
             // stay legible while the surface still catches light at the top.
-            Box(modifier = if (sheenBrush != null) Modifier.background(sheenBrush) else Modifier) {
+            Box(
+                modifier = Modifier
+                    .then(if (sheenBrush != null) Modifier.background(sheenBrush) else Modifier)
+                    .then(if (noiseBrush != null) Modifier.background(noiseBrush) else Modifier),
+            ) {
                 if (expanded) {
                     ExpandedVolumePanel(
                         streams = streams,

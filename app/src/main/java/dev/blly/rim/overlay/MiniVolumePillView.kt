@@ -56,6 +56,10 @@ class MiniVolumePillView(
     private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+    private val noisePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        shader = GlassNoise.shader()
+    }
 
     private val containerRect = RectF()
     private val trackRect = RectF()
@@ -212,6 +216,7 @@ class MiniVolumePillView(
         canvas.drawRoundRect(containerRect, containerRadius, containerRadius, containerPaint)
         if (liquidGlassRim) {
             canvas.drawRoundRect(containerRect, containerRadius, containerRadius, sheenPaint)
+            canvas.drawRoundRect(containerRect, containerRadius, containerRadius, noisePaint)
         }
         canvas.drawRoundRect(containerRect, containerRadius, containerRadius, borderPaint)
 

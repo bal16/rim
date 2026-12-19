@@ -3,6 +3,7 @@ package dev.blly.rim.overlay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -19,6 +20,8 @@ internal data class PanelAppearance(
     val rimBrush: Brush? = null,
     /** Soft top-lit veil drawn over the fill; sells the glass without a real blur. */
     val sheenBrush: Brush? = null,
+    /** Fine grain over the fill so the surface does not read as flat colour. */
+    val noiseBrush: Brush? = null,
 )
 
 @Composable
@@ -53,6 +56,7 @@ internal fun PanelStyle.appearance(): PanelAppearance =
                 0f to Color.White.copy(alpha = 0.18f),
                 0.55f to Color.White.copy(alpha = 0f),
             ),
+            noiseBrush = remember { GlassNoise.brush() },
         )
 
         PanelStyle.TRANSPARENT -> PanelAppearance(
