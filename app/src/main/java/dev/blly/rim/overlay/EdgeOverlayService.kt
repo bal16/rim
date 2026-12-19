@@ -229,7 +229,12 @@ class EdgeOverlayService : Service() {
             // window from receiving window insets, and the handle needs the
             // IME inset to dodge the keyboard. FLAG_LAYOUT_IN_SCREEN still
             // keeps it positioned in full-screen coordinates like safeBounds().
+            // FLAG_SPLIT_TOUCH lets a finger that lands on an app window keep
+            // being delivered there while another finger uses this handle;
+            // without it the first pointer owns every later pointer until all
+            // fingers lift, freezing touch in the app underneath.
             flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
         ).apply {
             gravity = Gravity.TOP or Gravity.LEFT
@@ -351,6 +356,7 @@ class EdgeOverlayService : Service() {
             width = WindowManager.LayoutParams.WRAP_CONTENT,
             height = WindowManager.LayoutParams.WRAP_CONTENT,
             flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
         ).apply {
@@ -444,6 +450,7 @@ class EdgeOverlayService : Service() {
             width = WindowManager.LayoutParams.WRAP_CONTENT,
             height = WindowManager.LayoutParams.WRAP_CONTENT,
             flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
                 WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
