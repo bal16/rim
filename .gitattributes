@@ -1,0 +1,6 @@
+# Keep GitHub language stats representative of the app itself: the installed
+# agent skills (1.4k SVG logos + a 500 KB gallery.html + Python helpers) and the
+# generated branding docs are tooling/artifacts, not product source.
+.agents/skills/** linguist-vendored
+docs/branding/** linguist-documentation
+.agents/skills/logo-design/assets/library/gallery.html linguist-generated
