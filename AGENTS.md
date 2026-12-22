@@ -62,3 +62,11 @@ app/src/main/java/dev/blly/rim/
 - Use Conventional Commits in English: `<type>(<scope>): <concise summary>` (`feat`, `fix`, `refactor`, `docs`, `test`, `chore`).
 - One logical slice per commit; every commit MUST leave `./gradlew assembleDebug` green.
 - Never mix unrelated docs, refactors, and feature changes in a single commit.
+
+## Release Convention
+- `versionCode` and `versionName` in `app/build.gradle.kts` are the single source of truth; do not bump them unless the task is an explicit release.
+- Tag releases as `vX.Y.Z`; `.github/workflows/release.yml` fails if the tag does not match `versionName`.
+- Use a release commit `chore(release): bump version to X.Y.Z` whose body contains the curated user-facing summary (highlights, upgrade/install notes). The release workflow prepends that commit body to the generated changelog, so keep the body free of internal-only detail.
+- `cliff.toml` intentionally includes only `feat`, `fix`, and `perf` commits in generated release notes; internal types (`docs`, `test`, `refactor`, `build`, `ci`, `chore`) are skipped.
+- A signed release requires the workflow secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`; without all four, the workflow publishes a debug APK marked `prerelease=true`.
+- Verify the GitHub Release contains the signed `rim-<version>.apk` (not `-debug.apk`), `SHA256SUMS`, and `prerelease=false`; see `docs/1.0-readiness.md`.
