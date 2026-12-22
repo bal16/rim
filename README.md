@@ -13,6 +13,12 @@
 
 ---
 
+## Beta Feedback
+
+Trying Rim? Your feedback helps validate the 1.0 release across devices. Please fill in the [7-day beta feedback form](https://forms.gle/vMvxJpMUAx3nYSSN6) (about 5–8 minutes, voluntary).
+
+---
+
 ## Key Features
 
 - **Hybrid Edge Interaction**
