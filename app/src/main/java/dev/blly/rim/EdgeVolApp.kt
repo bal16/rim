@@ -5,7 +5,7 @@ import android.app.Application
 /**
  * Application entry point.
  *
- * Kept intentionally empty for now; process-wide singletons (settings repository,
- * volume controller) will be wired here as later phases land.
+ * State is owned by [dev.blly.rim.data.SettingsRepository]'s app-wide DataStore
+ * delegate and by the components that need it, so there is nothing to wire here.
  */
 class EdgeVolApp : Application()
