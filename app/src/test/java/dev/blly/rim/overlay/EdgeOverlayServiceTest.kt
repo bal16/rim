@@ -2,7 +2,10 @@ package dev.blly.rim.overlay
 
 import android.view.View
 import android.view.WindowManager
+import dev.blly.rim.data.EdgeSettings
+import dev.blly.rim.data.EdgeSide
 import dev.blly.rim.data.SettingsRepository
+import kotlin.math.roundToInt
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -80,5 +83,40 @@ class EdgeOverlayServiceTest {
             "handle views remained after onDestroy",
             addedViews(windowManager).none { it is EdgeHandleView },
         )
+    }
+
+    @Test
+    fun settingsUpdate_updatesExistingHandleInPlace() {
+        ShadowSettings.setCanDrawOverlays(true)
+        val repository = SettingsRepository.create(RuntimeEnvironment.getApplication())
+        runBlocking {
+            repository.updateEnabled(true)
+            repository.updateEdgeSide(EdgeSide.RIGHT)
+            repository.updateHandleWidthDp(EdgeSettings.HANDLE_WIDTH_DP_MIN)
+        }
+        val controller = Robolectric.buildService(EdgeOverlayService::class.java).create()
+        val service = controller.get()
+        val windowManager = service.getSystemService(WindowManager::class.java)
+
+        assertTrue(
+            "no handle view was added to the window manager",
+            awaitCondition { addedViews(windowManager).any { it is EdgeHandleView } },
+        )
+        val handle = addedViews(windowManager).filterIsInstance<EdgeHandleView>().single()
+        val expectedWidth =
+            (EdgeSettings.HANDLE_WIDTH_DP_MAX * service.resources.displayMetrics.density)
+                .roundToInt()
+
+        runBlocking { repository.updateHandleWidthDp(EdgeSettings.HANDLE_WIDTH_DP_MAX) }
+
+        assertTrue(
+            "settings update did not reach the live handle",
+            awaitCondition { handle.layoutParams.width == expectedWidth },
+        )
+        assertTrue(
+            "the handle window was rebuilt instead of updated in place",
+            addedViews(windowManager).filterIsInstance<EdgeHandleView>().single() === handle,
+        )
+        controller.destroy()
     }
 }

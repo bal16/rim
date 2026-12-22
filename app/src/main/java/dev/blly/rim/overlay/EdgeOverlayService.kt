@@ -157,7 +157,42 @@ class EdgeOverlayService : Service() {
             dismissPanel()
             return
         }
-        rebuildHandles(settings)
+        if (handlesMatch(settings)) {
+            updateHandlesInPlace(settings)
+        } else {
+            rebuildHandles(settings)
+        }
+        miniPill?.applyStyle(settings.panelStyle)
+    }
+
+    private fun handlesMatch(settings: EdgeSettings): Boolean {
+        val wantsLeft = settings.edgeSide != EdgeSide.RIGHT
+        val wantsRight = settings.edgeSide != EdgeSide.LEFT
+        return (leftHandle != null) == wantsLeft && (rightHandle != null) == wantsRight
+    }
+
+    /**
+     * Applies slider changes without removing the overlay windows, so dragging
+     * Settings controls cannot interrupt an in-flight gesture on the handle.
+     */
+    private fun updateHandlesInPlace(settings: EdgeSettings) {
+        listOfNotNull(
+            rightHandle?.let { it to true },
+            leftHandle?.let { it to false },
+        ).forEach { (handle, isRight) ->
+            handle.applyAppearance(
+                isRightEdge = isRight,
+                opacity = settings.handleOpacity,
+                hapticsEnabled = settings.hapticsEnabled,
+                stepDistancePx = dp(settings.dragSensitivityDpPerStep.toFloat()).toFloat(),
+                handleStyle = settings.handleStyle,
+            )
+            try {
+                windowManager.updateViewLayout(handle, handleLayoutParams(isRight, settings))
+            } catch (_: IllegalArgumentException) {
+                // The window may have been removed between settings emission and this update.
+            }
+        }
     }
 
     private fun isLandscape(): Boolean =
