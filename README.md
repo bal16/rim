@@ -32,6 +32,13 @@
 
 ---
 
+## User Guide
+
+See [docs/user-guide.md](docs/user-guide.md) for installation, first-run
+permissions, gesture usage, settings, OEM troubleshooting, and privacy notes.
+
+---
+
 ## Architecture
 
 Rim uses a **Hybrid View + On-Demand ComposeView** architecture: the 24/7 edge handle and drag readout pill are plain Android `View` subclasses (zero Compose overhead at idle), while the floating panel is mounted on demand via `OverlayLifecycleOwner` and destroyed immediately on dismiss.
