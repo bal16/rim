@@ -49,6 +49,21 @@
 | `autoHideInLandscape` | Boolean | `true` / `false` | `true` |
 | `startOnBoot` | Boolean | `true` / `false` | `false` |
 
+### DataStore Schema Freeze (1.0+)
+
+Settings live in the Preferences DataStore named `edge_vol_settings`
+(`SettingsRepository.kt`). Keys are private `PreferenceKeys` strings and enum
+values are persisted by their enum `.name`; both are part of the stable 1.x
+schema.
+
+- Never rename or remove a key or enum constant after 1.0 without a DataStore
+  migration or fallback. Unknown persisted values must keep falling back to the
+  documented defaults via `fromName()`.
+- New settings must be additive: add a default in `EdgeSettings` and clamp it in
+  `EdgeSettings.clamped()`.
+- Changing a key, enum constant, or stored representation requires an explicit
+  migration and round-trip coverage in `SettingsRepositoryTest`.
+
 ## 6. Permissions & Android 12–16 Compliance
 - `SYSTEM_ALERT_WINDOW`: Required for `TYPE_APPLICATION_OVERLAY` edge handle & panel. Banking apps using `setHideOverlayWindows(true)` on Android 12+ safely hide overlays automatically while on sensitive screens.
 - `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_SPECIAL_USE`: Required for `EdgeOverlayService` with `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="edge_volume_overlay" />`.
