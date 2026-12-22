@@ -84,11 +84,26 @@ jobs:
           config: cliff.toml
           args: --latest --tag "${{ github.ref_name }}" --strip header
 
+      # The release/bump commit's body is the curated user-facing summary
+      # (highlights, upgrade notes); generated feat/fix/perf changelog follows it.
+      - name: Compose release notes
+        env:
+          CLIFF_NOTES: ${{ steps.cliff.outputs.content }}
+        run: |
+          RELEASE_COMMIT="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
+          RELEASE_SUMMARY="$(git log -1 --format=%b "$RELEASE_COMMIT")"
+          {
+            if [ -n "$RELEASE_SUMMARY" ]; then
+              printf '%s\n\n---\n\n' "$RELEASE_SUMMARY"
+            fi
+            printf '%s\n' "$CLIFF_NOTES"
+          } > release-notes.md
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "Rim v${{ steps.meta.outputs.version }}"
-          body: ${{ steps.cliff.outputs.content }}
+          body_path: release-notes.md
           prerelease: ${{ steps.apk.outputs.prerelease }}
           files: |
             dist/*.apk
