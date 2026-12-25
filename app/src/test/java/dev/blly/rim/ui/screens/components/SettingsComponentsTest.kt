@@ -153,6 +153,30 @@ class SettingsComponentsTest {
     }
 
     @Test
+    fun overlayPermissionDialog_explainsPermissionAndRoutesButtons() {
+        var confirmed = false
+        var dismissed = false
+        setContent {
+            OverlayPermissionDialog(
+                onConfirm = { confirmed = true },
+                onDismiss = { dismissed = true },
+            )
+        }
+        composeRule.onNodeWithText("Display Over Other Apps").assertExists()
+        composeRule.onNodeWithText(
+            "Rim needs this permission to draw the edge volume handle and floating panel over other apps. " +
+                "In the next screen, you may need to scroll the \"Display over other apps\" list to find \"Rim\".",
+        ).assertExists()
+
+        composeRule.onNodeWithText("Cancel").performClick()
+        assertTrue(dismissed)
+        assertEquals(false, confirmed)
+
+        composeRule.onNodeWithText("Open Settings").performClick()
+        assertTrue(confirmed)
+    }
+
+    @Test
     fun notificationChannelRow_clickUsesCallback() {
         var requested = false
         setContent {

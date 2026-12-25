@@ -6,8 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.blly.rim.data.EdgeSettings
 import dev.blly.rim.data.SettingsRepository
 import dev.blly.rim.overlay.EdgeOverlayService
+import dev.blly.rim.ui.screens.components.OverlayPermissionDialog
 import kotlinx.coroutines.launch
 
 /**
@@ -45,17 +44,28 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 
     var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var resumeCount by remember { mutableIntStateOf(0) }
-
-    val overlayPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { hasOverlayPermission = Settings.canDrawOverlays(context) }
+    var showOverlayPermissionDialog by remember { mutableStateOf(false) }
+    var pendingOverlayGrant by remember { mutableStateOf(false) }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, scope) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                hasOverlayPermission = Settings.canDrawOverlays(context)
+                val granted = Settings.canDrawOverlays(context)
+                hasOverlayPermission = granted
                 resumeCount++
+                // Only a grant requested through our dialog auto-enables;
+                // returning without granting clears the pending request so a
+                // later external grant cannot flip the switch unexpectedly.
+                if (pendingOverlayGrant) {
+                    pendingOverlayGrant = false
+                    if (granted) {
+                        scope.launch {
+                            repository.updateEnabled(true)
+                            startOverlayService(context)
+                        }
+                    }
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -75,14 +85,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         settings = settings,
         hasOverlayPermission = hasOverlayPermission,
         modifier = modifier,
-        onRequestOverlayPermission = {
-            overlayPermissionLauncher.launch(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:${context.packageName}"),
-                ),
-            )
-        },
+        onRequestOverlayPermission = { showOverlayPermissionDialog = true },
         onToggleEnabled = { enabled ->
             scope.launch {
                 repository.updateEnabled(enabled)
@@ -123,6 +126,45 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             openNotificationChannelSettings(context)
         },
     )
+
+    if (showOverlayPermissionDialog) {
+        OverlayPermissionDialog(
+            onConfirm = {
+                showOverlayPermissionDialog = false
+                pendingOverlayGrant = openOverlayPermissionSettings(context)
+            },
+            onDismiss = { showOverlayPermissionDialog = false },
+        )
+    }
+}
+
+/**
+ * Opens Android's overlay-permission screen, falling back through progressively
+ * more generic Settings screens because some Pixel/OEM builds reject the
+ * package-URI variant of [Settings.ACTION_MANAGE_OVERLAY_PERMISSION].
+ *
+ * Returns whether a Settings screen was launched so a failed launch cannot
+ * leave a pending auto-enable behind.
+ */
+internal fun openOverlayPermissionSettings(
+    context: Context,
+    launch: (Intent) -> Unit = { context.startActivity(it) },
+): Boolean {
+    val packageUri = Uri.parse("package:${context.packageName}")
+    val candidates = listOf(
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri),
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri),
+    )
+    for (intent in candidates) {
+        try {
+            launch(intent)
+            return true
+        } catch (_: ActivityNotFoundException) {
+            // Android Settings actions differ across OEM builds; try the next one.
+        }
+    }
+    return false
 }
 
 /**
