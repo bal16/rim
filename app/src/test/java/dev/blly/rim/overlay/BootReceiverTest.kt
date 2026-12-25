@@ -1,5 +1,6 @@
 package dev.blly.rim.overlay
 
+import android.content.BroadcastReceiver
 import android.content.Intent
 import android.provider.Settings
 import dev.blly.rim.data.SettingsRepository
@@ -8,12 +9,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowSettings
+import org.robolectric.util.ReflectionHelpers
 
 /**
  * BootReceiver reads settings asynchronously on IO, so the negative cases
@@ -25,6 +28,20 @@ class BootReceiverTest {
     private val context: android.content.Context
         get() = RuntimeEnvironment.getApplication()
 
+
+    private val receiver = BootReceiver()
+
+    @Before
+    fun attachPendingResult() {
+        // Calling onReceive directly leaves mPendingResult null, so goAsync()
+        // returns null and BootReceiver's IO coroutine NPEs on finish() after the
+        // test, poisoning the next Compose test's uncaught-exception handler.
+        val pendingResult = BroadcastReceiver.PendingResult::class.java
+            .getDeclaredConstructor()
+            .apply { isAccessible = true }
+            .newInstance()
+        ReflectionHelpers.setField(receiver, "mPendingResult", pendingResult)
+    }
 
     private fun grantOverlayPermission() {
         // Robolectric shadows Settings.canDrawOverlays() itself; the AppOps
@@ -46,7 +63,7 @@ class BootReceiverTest {
 
     @Test
     fun unknownAction_isIgnoredSynchronously() {
-        BootReceiver().onReceive(context, Intent("com.example.SOMETHING_ELSE"))
+        receiver.onReceive(context, Intent("com.example.SOMETHING_ELSE"))
 
         assertNull(nextStartedServiceComponent())
     }
@@ -60,7 +77,7 @@ class BootReceiverTest {
             repository.updateEnabled(false)
             repository.updateStartOnBoot(false)
         }
-        BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         assertNull(awaitServiceStart(timeoutMs = 3_000))
     }
@@ -77,7 +94,7 @@ class BootReceiverTest {
         grantOverlayPermission()
         assertTrue(Settings.canDrawOverlays(context))
 
-        BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         val started = awaitServiceStart()
         assertNotNull("overlay service was not started", started)
@@ -93,7 +110,7 @@ class BootReceiverTest {
         }
         grantOverlayPermission()
 
-        BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+        receiver.onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
 
         assertNull(awaitServiceStart(timeoutMs = 3_000))
     }
