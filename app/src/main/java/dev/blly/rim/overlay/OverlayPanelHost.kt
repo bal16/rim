@@ -3,6 +3,7 @@ package dev.blly.rim.overlay
 import android.content.Context
 import android.os.Handler
 import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
@@ -199,8 +200,9 @@ internal class OverlayPanelHost(
         params.dimAmount = dimAmount
         try {
             ops.windowManager.updateViewLayout(container, params)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
             // The panel window may have been dismissed between settings emission and update.
+            runCatching { Log.w(TAG, "panel dim update on a dismissed window", e) }
         }
     }
 
@@ -259,6 +261,7 @@ internal class OverlayPanelHost(
     }
 
     private companion object {
+        private const val TAG = "OverlayPanelHost"
         private const val PANEL_GAP_DP = 8
         private const val TAP_TOGGLE_DEBOUNCE_MS = 350L
 

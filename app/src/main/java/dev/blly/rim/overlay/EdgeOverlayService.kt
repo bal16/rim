@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -184,8 +185,9 @@ class EdgeOverlayService : Service() {
             )
             try {
                 windowManager.updateViewLayout(handle, handleLayoutParams(isRight, settings))
-            } catch (_: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) {
                 // The window may have been removed between settings emission and this update.
+                runCatching { Log.w(TAG, "handle settings update on a removed window", e) }
             }
         }
     }
@@ -290,8 +292,9 @@ class EdgeOverlayService : Service() {
             params.y = top
             try {
                 windowManager.updateViewLayout(handle, params)
-            } catch (_: IllegalArgumentException) {
+            } catch (e: IllegalArgumentException) {
                 // The window may have been removed between inset delivery and this update.
+                runCatching { Log.w(TAG, "handle IME reposition on a removed window", e) }
             }
         }
     }
@@ -327,8 +330,9 @@ class EdgeOverlayService : Service() {
         params.y = newY
         try {
             windowManager.updateViewLayout(handle, params)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
             // The window may have been removed between the touch and this update.
+            runCatching { Log.w(TAG, "handle move update on a removed window", e) }
         }
     }
 
@@ -433,10 +437,12 @@ class EdgeOverlayService : Service() {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 },
             )
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
             // MainActivity is unavailable; the panel is already dismissed.
-        } catch (_: SecurityException) {
+            runCatching { Log.w(TAG, "openSettings: MainActivity not resolvable", e) }
+        } catch (e: SecurityException) {
             // Background-start restriction denied the launch.
+            runCatching { Log.w(TAG, "openSettings: background activity start denied", e) }
         }
     }
 
@@ -451,6 +457,7 @@ class EdgeOverlayService : Service() {
     }
 
     companion object {
+        private const val TAG = "EdgeOverlayService"
         const val NOTIFICATION_CHANNEL_ID = OverlayNotification.CHANNEL_ID
         private const val PILL_AUTO_HIDE_MS = 1000L
         private const val PANEL_GAP_DP = 8

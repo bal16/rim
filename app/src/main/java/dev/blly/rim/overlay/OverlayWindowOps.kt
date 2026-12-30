@@ -2,6 +2,7 @@ package dev.blly.rim.overlay
 
 import android.content.Context
 import android.graphics.PixelFormat
+import android.util.Log
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
@@ -84,10 +85,12 @@ internal class OverlayWindowOps(
         try {
             windowManager.addView(view, params)
             true
-        } catch (_: WindowManager.BadTokenException) {
+        } catch (e: WindowManager.BadTokenException) {
+            runCatching { Log.w(TAG, "Overlay addView rejected: bad token", e) }
             onAddFailure()
             false
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
+            runCatching { Log.w(TAG, "Overlay addView rejected: overlay permission missing", e) }
             onAddFailure()
             false
         }
@@ -96,8 +99,9 @@ internal class OverlayWindowOps(
         if (view == null) return
         try {
             windowManager.removeView(view)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
             // The window may already be gone, e.g. after the overlay permission was revoked.
+            runCatching { Log.w(TAG, "removeView on a window that is already gone", e) }
         }
     }
 
@@ -109,8 +113,13 @@ internal class OverlayWindowOps(
         params.y = clampedTop
         try {
             windowManager.updateViewLayout(view, params)
-        } catch (_: IllegalArgumentException) {
+        } catch (e: IllegalArgumentException) {
             // The window was removed between layout and this callback.
+            runCatching { Log.w(TAG, "clamp updateViewLayout on a removed window", e) }
         }
+    }
+
+    private companion object {
+        private const val TAG = "OverlayWindowOps"
     }
 }

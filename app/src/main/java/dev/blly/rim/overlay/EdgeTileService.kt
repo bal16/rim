@@ -66,11 +66,13 @@ open class EdgeTileService : TileService() {
                 EdgeOverlayService.start(this)
             } catch (e: ForegroundServiceStartNotAllowedException) {
                 // Android 12+ can refuse an FGS start from a background QS tile.
-                Log.w(TAG, "Foreground overlay service start not allowed; tile state may be stale until app resumes", e)
+                runCatching {
+                    Log.w(TAG, "Foreground overlay service start not allowed; tile stays inactive", e)
+                }
                 startFailed = true
             } catch (e: SecurityException) {
                 // Overlay permission was revoked between the check and the start.
-                Log.w(TAG, "Overlay permission revoked before overlay service start", e)
+                runCatching { Log.w(TAG, "Overlay permission revoked before overlay service start", e) }
                 startFailed = true
             }
             if (startFailed) {
