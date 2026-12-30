@@ -23,15 +23,20 @@
 3. **Full-Compose 24/7 *(Rejected)***: Excessive RAM/lifecycle overhead for an always-on edge handle.
 
 ## 4. UX & Interaction Specification (Hybrid Mode)
+- **Edge Tile (`EdgeTileService`)**:
+  - Quick Settings tile labelled **Rim** (`TOGGLEABLE_TILE=true`); tap toggles `enabled` and starts/stops `EdgeOverlayService`.
+  - Active only when `enabled && Settings.canDrawOverlays()`; without the overlay permission a tap opens `MainActivity`'s permission flow instead of toggling.
+  - Long-press reaches `MainActivity` through the `QS_TILE_PREFERENCES` intent filter. `SettingsScreen` calls `requestListeningState` on toggle and resume so the tile stays in sync.
 - **Edge Handle (`EdgeHandleView`)**:
   - Thin pill along the configured screen edge (Left, Right, or Both), positioned vertically in a safe zone away from the bottom gesture bar.
   - Registers `setSystemGestureExclusionRects` covering only the handle bounds (60dp–160dp, strictly `<= 200dp`), leaving >80% of screen edges for native Pixel Back gestures.
   - **Vertical Drag**: Immediately adjusts `STREAM_MUSIC` via `AudioManager.setStreamVolume`, triggers subtle haptic ticks (`HapticFeedbackConstants.CLOCK_TICK`) per step, and shows `MiniVolumePillView` (compact percentage/bar pill) which auto-hides ~1000ms after release.
-  - **Tap**: Spawns `FloatingVolumePanel` near the handle's vertical position.
+  - **Tap**: Spawns `FloatingVolumePanel` near the handle's vertical position. A no-op when `panelEnabled` is false.
 - **Mini Floating Panel (`FloatingVolumePanel`)**:
   - Compact Mode: Vertical Media volume slider, percentage readout, Mute/Unmute toggle, Expand (`⋯`) button.
-  - Expanded Mode: Adds Ring, Alarm, and Notification sliders, safely guarding against `SecurityException` when Do Not Disturb restricts ringer/notification changes.
+  - Expanded Mode: Adds Ring, Alarm, and Notification sliders, safely guarding against `SecurityException` when Do Not Disturb restricts ringer/notification changes. The header shows Collapse, Settings (dismisses the panel and opens `MainActivity`), and Close buttons.
   - Auto-dismisses after configured timeout (default `2500ms`) or outside touch (`FLAG_WATCH_OUTSIDE_TOUCH`), immediately destroying the `ComposeView`.
+  - Translucent styles (`LIQUID_GLASS`, `TRANSPARENT`) add `FLAG_DIM_BEHIND` with `dimAmount = 0.18f` for contrast; the dim updates in place when the style changes while open.
   - Syncs in real time with external volume changes (e.g., hardware buttons).
 
 ## 5. Settings Schema (`EdgeSettings` via Jetpack DataStore)
@@ -70,4 +75,5 @@ schema.
 - `FOREGROUND_SERVICE` & `FOREGROUND_SERVICE_SPECIAL_USE`: Required for `EdgeOverlayService` with `<property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="edge_volume_overlay" />`.
 - `POST_NOTIFICATIONS`: Runtime permission for Android 13+ foreground service notification.
 - `RECEIVE_BOOT_COMPLETED`: Optional auto-start when `startOnBoot` is enabled.
+- `BIND_QUICK_SETTINGS_TILE`: Not requested by the app; declared on `EdgeTileService` so only SystemUI can bind the Quick Settings tile (`exported=true`).
 - **Explicitly Excluded**: `INTERNET`, `BIND_ACCESSIBILITY_SERVICE`, Shizuku/ADB APIs.

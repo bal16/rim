@@ -23,8 +23,12 @@ Trying Rim? Your feedback helps validate the 1.0 release across devices. Please 
 
 - **Hybrid Edge Interaction**
   - **Vertical Drag**: Slide up or down directly on the edge handle to adjust **Media** volume in real time with subtle haptic ticks (`CLOCK_TICK`) and a lightweight `MiniVolumePillView` readout.
-  - **Tap**: Toggle the Material You **Floating Volume Panel** (Media slider, Mute/Unmute, and expandable **Ring**, **Alarm**, and **Notification** sliders), synced live with hardware volume keys and auto-dismissed on timeout or outside touch.
+  - **Tap**: Toggle the Material You **Floating Volume Panel** (Media slider, Mute/Unmute, and expandable **Ring**, **Alarm**, and **Notification** sliders), synced live with hardware volume keys and auto-dismissed on timeout or outside touch. The panel can be turned off entirely in Settings with the **Floating Volume Panel** switch while the edge handle and drag gesture keep working.
   - **Long-Press (450 ms)**: Drag the handle directly to any vertical position—or snap across left/right edges—and persist automatically.
+  - **Quick Settings tile**: Add the **Rim** tile to the Quick Settings panel to toggle the overlay from anywhere; long-press the tile to open Rim's settings.
+- **Permissions & Onboarding**
+  - **Display Over Other Apps** explanation dialog before opening Android Settings, with ordered fallbacks if the device has no overlay-settings screen, and the overlay enables itself automatically once you grant the permission and return.
+  - **Floating panel shortcut**: the expanded panel header has a Settings button that opens Rim directly.
 - **Pixel Full-Screen Gesture Safety**
   - Registers `ViewCompat.setSystemGestureExclusionRects` strictly `<= 200dp` (configurable `60dp–160dp`), leaving >80% of screen edges free for Pixel's native Back gesture.
   - Immediately yields horizontal swipes (`|dx| > |dy|`) to the system Back gesture.
@@ -32,7 +36,7 @@ Trying Rim? Your feedback helps validate the 1.0 release across devices. Please 
 - **Custom Edge Templates & 0%–100% Opacity**
   - Choose between **Pill**, **Thin Line**, **Edge Tab** (Samsung-style grip), or **Ghost** (invisible at idle, reveals on touch), with opacity ranging from `0% (Hidden)` to `100%`.
 - **Customizable Floating Panel Styles**
-  - Switch between **Solid** (Material You), **Liquid Glass** (translucent frosted-style surface with a lit gradient rim, a soft top sheen and fine grain; system-wide blur is intentionally not requested), **Transparent**, **AMOLED Dark**, and **Tinted**.
+  - Switch between **Solid** (Material You), **Liquid Glass** (translucent surface with a top-lit gradient rim, soft sheen and fine grain, plus a light dim behind the panel for contrast; system-wide blur is intentionally not requested), **Transparent**, **AMOLED Dark**, and **Tinted**.
 - **Clean Systray Notification UX**
   - On Android 13+, `EdgeOverlayService` runs cleanly without requiring `POST_NOTIFICATIONS` permission at onboarding, keeping the status bar clutter-free, plus a 1-tap shortcut to manage/hide the notification channel.
 
@@ -102,9 +106,9 @@ app/src/main/java/dev/blly/rim/
 ├── data/        # EdgeSettings, EdgeSide, HandleStyle, PanelStyle, SettingsRepository (DataStore)
 ├── audio/       # AudioStreamType, VolumeController, VolumeChangeObserver
 ├── overlay/     # EdgeOverlayService, EdgeHandleView, MiniVolumePillView, EdgeGestureTracker,
-│                # OverlayLifecycleOwner, BootReceiver, FloatingVolumePanel (host) and its
-│                # components: CompactVolumePanel, ExpandedVolumePanel, VerticalVolumeSlider,
-│                # PanelAppearance
+│                # EdgeTileService (Quick Settings tile), OverlayLifecycleOwner, BootReceiver,
+│                # FloatingVolumePanel (host) and its components: CompactVolumePanel,
+│                # ExpandedVolumePanel, VerticalVolumeSlider, PanelAppearance, LiquidGlassTones
 └── ui/          # MainActivity, theme/, screens/ (SettingsScreen stateful entry point,
                  # SettingsContent stateless UI, components/)
 ```

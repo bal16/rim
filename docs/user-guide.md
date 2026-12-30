@@ -6,7 +6,7 @@ handle and floating volume panel. It works without root, Shizuku, ADB, or an
 
 ## Requirements
 
-- Android 12 or newer (`minSdk 31`). The app targets Android 12–16.
+- Android 12 or newer (`minSdk 31`). Tested on Android 12–17.
 - Permission to display over other apps (`SYSTEM_ALERT_WINDOW`).
 - A signed Rim APK from the official GitHub Releases page.
 
@@ -27,9 +27,14 @@ requires uninstalling the old app first, which also clears its settings.
 
 1. Open Rim.
 2. In **Permissions & Quick Guide**, tap **Grant** next to
-   **Display Over Other Apps** and enable the permission in Android Settings.
-3. Return to Rim. The permission row should read **Granted**.
-4. Turn on **Enable Edge Volume**. The edge handle appears after a moment.
+   **Display Over Other Apps**. A short explanation dialog appears; tap
+   **Open Settings** and enable the permission in Android Settings. On many
+   devices you may need to scroll the "Display over other apps" list to find
+   **Rim**.
+3. Return to Rim. The permission row should read **Granted**, and the overlay
+   enables itself automatically if the permission was requested from the dialog.
+4. If the switch is still off, turn on **Enable Edge Volume**. The edge handle
+   appears after a moment.
 
 Rim does not ask for notification permission during onboarding and can run
 without it. To hide or manage its status bar notification, use
@@ -42,10 +47,22 @@ notification channel off does not stop the overlay service.
   the current level. Short haptic ticks fire on volume steps when
   **Haptic Feedback** is enabled; **Drag Sensitivity** controls distance per
   step.
-- **Tap** the handle to open or close the floating volume panel.
+- **Tap** the handle to open or close the floating volume panel. If you turn off **Floating Volume Panel** under **Edge Volume**, tapping does nothing while dragging and the drag pill keep working.
 - **Long-press** the handle for about 450 ms, then drag it to a new vertical
   position. With **Edge Side** set to **Left** or **Right**, dragging across the
   screen also moves the handle to the other edge. Release to save the position.
+
+## Quick Settings Tile
+
+Open the Quick Settings panel, tap **Edit**, and drag the **Rim** tile into your
+active tiles.
+
+- Tap the tile to turn the overlay on or off — the tile is highlighted while the
+  overlay is enabled and the Display Over Other Apps permission is granted.
+- If the overlay permission is not granted yet, tapping the tile opens Rim so
+  you can grant it.
+- Long-press the tile to open Rim's settings.
+- Toggling **Enable Edge Volume** in the app keeps the tile in sync.
 
 Rim reserves only the handle's own touch area for its gesture. Horizontal
 swipes are left to Android's Back gesture, and the handle never covers the
@@ -58,9 +75,12 @@ bottom navigation bar. If Back gestures feel harder to trigger, reduce
   expand button.
 - **Expanded view:** Ring, Alarm, and Notification sliders in addition to Media.
   Ringer and notification changes are guarded against Do Not Disturb
-  restrictions.
+  restrictions. The header has a Settings button next to Collapse and Close that
+  closes the panel and opens Rim.
 - The panel closes on an outside touch or after the **Auto-Dismiss Timeout**
   (default 2.5 seconds). It also follows hardware volume-key changes while open.
+- The panel is optional: turn off **Edge Volume → Floating Volume Panel** to keep
+  only the handle, drag gesture, and mini pill. An open panel closes right away.
 
 ## Settings Reference
 
@@ -70,11 +90,18 @@ bottom navigation bar. If Back gestures feel harder to trigger, reduce
 | :--- | :--- | :--- |
 | **Edge Side** | Right, Left, Both | Both shows a handle on each edge. |
 | **Handle Style** | Pill, Thin Line, Edge Tab, Ghost | Ghost is invisible at idle and appears on touch. |
-| **Floating Panel Style** | Solid, Liquid Glass, Transparent, AMOLED Dark, Tinted | Liquid Glass is a translucent surface with a lit rim; it does not request system-wide blur. |
+| **Floating Panel Style** | Solid, Liquid Glass, Transparent, AMOLED Dark, Tinted | Liquid Glass is a translucent surface with a top-lit rim, fine grain, and a light dim behind the panel; it does not request system-wide blur. |
 | **Vertical Position** | 15%–80% | Keeps the handle away from the status and navigation bars. |
 | **Handle Height** | 60–160 dp | Stays under Android's 200 dp Back-gesture exclusion cap. |
 | **Handle Width** | 12–28 dp | The touch target remains usable even with a thin painted line. |
 | **Handle Opacity** | 0%–100% | 0% hides the handle; Ghost reveals itself only while touched. |
+
+### Edge Volume
+
+| Setting | Options / Default | Notes |
+| :--- | :--- | :--- |
+| **Enable Edge Volume** | Off until the overlay permission is granted | Master switch for the edge handle. |
+| **Floating Volume Panel** | On by default | Show the panel when tapping the handle; dragging and the mini pill still work when off. |
 
 ### Behavior
 
