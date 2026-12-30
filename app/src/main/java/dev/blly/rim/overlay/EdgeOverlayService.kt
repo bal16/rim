@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -40,6 +41,7 @@ import dev.blly.rim.audio.VolumeChangeObserver
 import dev.blly.rim.audio.VolumeController
 import dev.blly.rim.data.EdgeSettings
 import dev.blly.rim.data.EdgeSide
+import dev.blly.rim.data.PanelStyle
 import dev.blly.rim.data.SettingsRepository
 import dev.blly.rim.ui.MainActivity
 import kotlin.math.roundToInt
@@ -71,7 +73,9 @@ class EdgeOverlayService : Service() {
         SettingsRepository.create(applicationContext)
     }
 
-    private var settings = EdgeSettings()
+    // Compose state so a live panelStyle change also recomposes the open panel,
+    // keeping its glass appearance in sync with the window dim below.
+    private var settings by mutableStateOf(EdgeSettings())
     private var rightHandle: EdgeHandleView? = null
     private var leftHandle: EdgeHandleView? = null
     private var miniPill: MiniVolumePillView? = null
@@ -151,6 +155,9 @@ class EdgeOverlayService : Service() {
     }
 
     private fun applySettings(settings: EdgeSettings) {
+        // A live settings flip to disabled must close an already-open panel;
+        // the handle and drag pill stay available.
+        if (!settings.panelEnabled) dismissPanel()
         if (isLandscape() && settings.autoHideInLandscape) {
             removeHandles()
             removePill()
@@ -163,6 +170,7 @@ class EdgeOverlayService : Service() {
             rebuildHandles(settings)
         }
         miniPill?.applyStyle(settings.panelStyle)
+        panelContainer?.let(::updatePanelDim)
     }
 
     private fun handlesMatch(settings: EdgeSettings): Boolean {
@@ -430,6 +438,9 @@ class EdgeOverlayService : Service() {
             dismissPanel()
             return
         }
+        // Panel visibility is optional while the edge handle and drag gesture
+        // remain active, so a tap is a no-op when the panel is turned off.
+        if (!settings.panelEnabled) return
         // The ACTION_OUTSIDE that just dismissed the panel came from this very
         // tap, so reopening within the debounce window would make it a no-op.
         if (SystemClock.uptimeMillis() - lastOutsideDismissUptimeMs <= TAP_TOGGLE_DEBOUNCE_MS) {
@@ -455,6 +466,7 @@ class EdgeOverlayService : Service() {
                 onUserInteraction = ::schedulePanelDismiss,
                 onDismiss = ::requestPanelDismiss,
                 panelStyle = settings.panelStyle,
+                onOpenSettings = ::openSettings,
             )
         }
         val container = FrameLayout(this).apply {
@@ -478,27 +490,7 @@ class EdgeOverlayService : Service() {
             }
         }
         val safe = safeBounds()
-        val gap = dp(PANEL_GAP_DP)
-        val handleWidth = dp(settings.handleWidthDp)
-        val anchorTop = (handle.layoutParams as? WindowManager.LayoutParams)?.y ?: safe.top
-        val params = overlayParams(
-            width = WindowManager.LayoutParams.WRAP_CONTENT,
-            height = WindowManager.LayoutParams.WRAP_CONTENT,
-            flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
-                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-        ).apply {
-            gravity = Gravity.TOP or if (isRight) Gravity.RIGHT else Gravity.LEFT
-            x = if (isRight) {
-                safe.rightInset + handleWidth + gap
-            } else {
-                safe.left + handleWidth + gap
-            }
-            y = anchorTop
-        }
+        val params = panelWindowParams(handle, isRight, safe)
         // Attach to the root container rather than the ComposeView itself:
         // Compose's WindowRecomposer walks up to the root ViewGroup to look up
         // ViewTreeLifecycleOwner, so the owner must be published there.
@@ -521,6 +513,73 @@ class EdgeOverlayService : Service() {
             schedulePanelDismiss()
         }.also { it.start() }
         schedulePanelDismiss()
+    }
+
+    /**
+     * Builds panel window params for the current [PanelStyle].
+     *
+     * dimAmount is ignored by WindowManager unless FLAG_DIM_BEHIND is set, and
+     * only translucent styles get it: a light dim adds contrast behind the
+     * glass without a real blur. FLAG_NOT_FOCUSABLE stays set together with
+     * FLAG_WATCH_OUTSIDE_TOUCH so taps outside still reach the underlying app
+     * and dismiss the panel via ACTION_OUTSIDE.
+     */
+    private fun panelWindowParams(
+        handle: EdgeHandleView,
+        isRight: Boolean,
+        safe: SafeBounds,
+    ): WindowManager.LayoutParams {
+        val dimBehind = settings.panelStyle in DIMMED_PANEL_STYLES
+        val flags = (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_SPLIT_TOUCH or
+            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED).let {
+            if (dimBehind) it or WindowManager.LayoutParams.FLAG_DIM_BEHIND else it
+        }
+        val gap = dp(PANEL_GAP_DP)
+        val handleWidth = dp(settings.handleWidthDp)
+        val anchorTop = (handle.layoutParams as? WindowManager.LayoutParams)?.y ?: safe.top
+        return overlayParams(
+            width = WindowManager.LayoutParams.WRAP_CONTENT,
+            height = WindowManager.LayoutParams.WRAP_CONTENT,
+            flags = flags,
+        ).apply {
+            if (dimBehind) dimAmount = PANEL_DIM_AMOUNT
+            gravity = Gravity.TOP or if (isRight) Gravity.RIGHT else Gravity.LEFT
+            x = if (isRight) {
+                safe.rightInset + handleWidth + gap
+            } else {
+                safe.left + handleWidth + gap
+            }
+            y = anchorTop
+        }
+    }
+
+    /**
+     * Syncs the live panel's dim when panelStyle changes while the panel is open.
+     *
+     * dimAmount is ignored unless FLAG_DIM_BEHIND is toggled on the same
+     * LayoutParams, so both must be updated through updateViewLayout together.
+     */
+    private fun updatePanelDim(container: FrameLayout) {
+        val params = container.layoutParams as? WindowManager.LayoutParams ?: return
+        val dimBehind = settings.panelStyle in DIMMED_PANEL_STYLES
+        val flags = if (dimBehind) {
+            params.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
+        } else {
+            params.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
+        }
+        val dimAmount = if (dimBehind) PANEL_DIM_AMOUNT else 0f
+        if (flags == params.flags && params.dimAmount == dimAmount) return
+        params.flags = flags
+        params.dimAmount = dimAmount
+        try {
+            windowManager.updateViewLayout(container, params)
+        } catch (_: IllegalArgumentException) {
+            // The panel window may have been dismissed between settings emission and update.
+        }
     }
 
     private fun dismissPanel() {
@@ -574,6 +633,26 @@ class EdgeOverlayService : Service() {
         val target = panelContainer ?: return
         mainHandler.post {
             if (panelContainer === target) dismissPanel()
+        }
+    }
+
+    private fun openSettings() {
+        // Dismiss before launching so neither the overlay window nor its pending
+        // auto-dismiss callback can linger over the Settings screen.
+        dismissPanel()
+        try {
+            // Starting an activity from a foreground service after an overlay
+            // user interaction falls under the Android 12+ background-start
+            // exemption, but the launch is guarded in case restrictions apply.
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+            )
+        } catch (_: ActivityNotFoundException) {
+            // MainActivity is unavailable; the panel is already dismissed.
+        } catch (_: SecurityException) {
+            // Background-start restriction denied the launch.
         }
     }
 
@@ -722,6 +801,10 @@ class EdgeOverlayService : Service() {
         private const val PILL_AUTO_HIDE_MS = 1000L
         private const val PANEL_GAP_DP = 8
         private const val TAP_TOGGLE_DEBOUNCE_MS = 350L
+
+        /** Subtle contrast boost for glass styles; no cross-window blur involved. */
+        private const val PANEL_DIM_AMOUNT = 0.18f
+        private val DIMMED_PANEL_STYLES = setOf(PanelStyle.LIQUID_GLASS, PanelStyle.TRANSPARENT)
 
         /** Starts the overlay foreground service. */
         fun start(context: Context) {

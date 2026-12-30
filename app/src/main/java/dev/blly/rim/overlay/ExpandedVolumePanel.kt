@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.RingVolume
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -35,6 +36,7 @@ internal fun ExpandedVolumePanel(
     onUserInteraction: () -> Unit,
     onCollapse: () -> Unit,
     onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -46,6 +48,14 @@ internal fun ExpandedVolumePanel(
                     .weight(1f)
                     .padding(start = 8.dp),
             )
+            IconButton(
+                onClick = {
+                    onUserInteraction()
+                    onOpenSettings()
+                },
+            ) {
+                Icon(Icons.Rounded.Settings, contentDescription = "Open settings")
+            }
             IconButton(
                 onClick = {
                     onUserInteraction()
@@ -77,9 +87,9 @@ internal fun ExpandedVolumePanel(
                         imageVector = stream.icon,
                         contentDescription = stream.displayName,
                         modifier = Modifier.size(20.dp),
-                        tint = LocalContentColor.current.copy(alpha = 0.78f),
+                        tint = LocalContentColor.current.copy(alpha = 0.9f),
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(2.dp))
                     VerticalVolumeSlider(
                         state = state,
                         onValueChange = { level -> onVolumeChange(stream, level) },
@@ -91,7 +101,7 @@ internal fun ExpandedVolumePanel(
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "${state.percent}%",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium,
                     )
                 }
             }

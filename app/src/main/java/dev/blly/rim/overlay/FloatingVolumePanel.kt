@@ -34,6 +34,7 @@ fun FloatingVolumePanel(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     panelStyle: PanelStyle = PanelStyle.SOLID,
+    onOpenSettings: () -> Unit = {},
 ) {
     EdgeVolTheme {
         var expanded by remember { mutableStateOf(false) }
@@ -66,6 +67,7 @@ fun FloatingVolumePanel(
                         onUserInteraction = onUserInteraction,
                         onCollapse = { expanded = false },
                         onDismiss = onDismiss,
+                        onOpenSettings = onOpenSettings,
                     )
                 } else {
                     CompactVolumePanel(

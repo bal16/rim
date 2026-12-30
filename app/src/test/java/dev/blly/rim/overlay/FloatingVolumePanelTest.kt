@@ -1,6 +1,8 @@
 package dev.blly.rim.overlay
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -41,15 +43,18 @@ class FloatingVolumePanelTest {
         panelStyle: PanelStyle = PanelStyle.SOLID,
         onToggleMute: (AudioStreamType) -> Unit = {},
         onDismiss: () -> Unit = {},
+        onUserInteraction: () -> Unit = {},
+        onOpenSettings: () -> Unit = {},
     ) {
         composeRule.setContent {
             FloatingVolumePanel(
                 streams = streams,
                 onVolumeChange = { _, _ -> },
                 onToggleMute = onToggleMute,
-                onUserInteraction = {},
+                onUserInteraction = onUserInteraction,
                 onDismiss = onDismiss,
                 panelStyle = panelStyle,
+                onOpenSettings = onOpenSettings,
             )
         }
     }
@@ -65,8 +70,29 @@ class FloatingVolumePanelTest {
 
         composeRule.onNodeWithContentDescription("Expand volume panel").performClick()
         composeRule.onNodeWithText("Volume").assertExists()
+        composeRule.onAllNodesWithText("50%").assertCountEquals(AudioStreamType.entries.size)
+        composeRule.onNodeWithContentDescription("Open settings").assertExists()
         composeRule.onNodeWithContentDescription("Collapse volume panel").assertExists()
         composeRule.onNodeWithContentDescription("Dismiss volume panel").assertExists()
+    }
+
+    @Test
+    fun expandedPanel_openSettingsUsesCallbackAndReportsInteraction() {
+        var settingsOpened = false
+        var interactions = 0
+        setPanel(
+            streams(),
+            onUserInteraction = { interactions++ },
+            onOpenSettings = { settingsOpened = true },
+        )
+
+        composeRule.onNodeWithContentDescription("Open settings").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Expand volume panel").performClick()
+        interactions = 0
+        composeRule.onNodeWithContentDescription("Open settings").performClick()
+
+        assertTrue(settingsOpened)
+        assertEquals(1, interactions)
     }
 
     @Test
@@ -112,6 +138,40 @@ class FloatingVolumePanelTest {
 
     @Test
     fun tintedStyle_renders() = assertStyleRenders(PanelStyle.TINTED)
+
+    @Test
+    fun liquidGlassAppearance_topLitRimSubtleGrainAndLegibleFill() {
+        var appearance: PanelAppearance? = null
+        composeRule.setContent {
+            appearance = PanelStyle.LIQUID_GLASS.appearance()
+        }
+        composeRule.waitForIdle()
+
+        val glass = requireNotNull(appearance)
+        // Color stores 8-bit premultiplied alpha, so 0.68f reads back as ~0.678f.
+        assertTrue("glass fill must stay legible in light mode", glass.containerColor.alpha >= 0.67f)
+        assertEquals(LiquidGlassTones.CONTAINER_ALPHA, glass.containerColor.alpha, 0.01f)
+        assertEquals(0.55f, LiquidGlassTones.RIM_TOP_ALPHA, 0.001f)
+        assertEquals(0.04f, LiquidGlassTones.RIM_MID_ALPHA, 0.001f)
+        assertEquals(0.18f, LiquidGlassTones.RIM_BOTTOM_ALPHA, 0.001f)
+        assertTrue(glass.rimBrush != null)
+        assertTrue(glass.sheenBrush != null)
+        assertTrue(glass.noiseBrush != null)
+    }
+
+    @Test
+    fun solidAppearance_hasNoGlassLayers() {
+        var appearance: PanelAppearance? = null
+        composeRule.setContent {
+            appearance = PanelStyle.SOLID.appearance()
+        }
+        composeRule.waitForIdle()
+
+        val solid = requireNotNull(appearance)
+        assertEquals(null, solid.rimBrush)
+        assertEquals(null, solid.sheenBrush)
+        assertEquals(null, solid.noiseBrush)
+    }
 
     private fun assertStyleRenders(style: PanelStyle) {
         setPanel(streams(), panelStyle = style)
