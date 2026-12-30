@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.blly.rim.data.EdgeSettings
 import dev.blly.rim.data.SettingsRepository
 import dev.blly.rim.overlay.EdgeOverlayService
+import dev.blly.rim.overlay.EdgeTileService
 import dev.blly.rim.ui.screens.components.OverlayPermissionDialog
 import kotlinx.coroutines.launch
 
@@ -63,9 +64,13 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                         scope.launch {
                             repository.updateEnabled(true)
                             startOverlayService(context)
+                            EdgeTileService.requestUpdate(context)
                         }
                     }
                 }
+                // Refresh on every resume so the tile also catches permission
+                // changes made in Android Settings while the app was backgrounded.
+                EdgeTileService.requestUpdate(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -90,6 +95,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             scope.launch {
                 repository.updateEnabled(enabled)
                 if (enabled) startOverlayService(context) else EdgeOverlayService.stop(context)
+                EdgeTileService.requestUpdate(context)
             }
         },
         onPanelEnabledChange = { enabled ->
