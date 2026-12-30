@@ -127,8 +127,8 @@ class MiniVolumePillView(
             }
 
             PanelStyle.LIQUID_GLASS -> {
-                containerPaint.color = surface.withAlpha(0.70f)
-                borderPaint.color = Color.WHITE
+                containerPaint.color = surface.withAlpha(LiquidGlassTones.CONTAINER_ALPHA)
+                borderPaint.color = Color.WHITE.withAlpha(LiquidGlassTones.RIM_TOP_ALPHA)
                 trackPaint.color = onSurface.withAlpha(0.20f)
                 fillPaint.color = accent
                 textPaint.color = onSurface
@@ -188,11 +188,11 @@ class MiniVolumePillView(
                 0f,
                 height.toFloat(),
                 intArrayOf(
-                    Color.WHITE.withAlpha(0.65f),
-                    Color.WHITE.withAlpha(0.08f),
-                    Color.WHITE.withAlpha(0.28f),
+                    Color.WHITE.withAlpha(LiquidGlassTones.RIM_TOP_ALPHA),
+                    Color.WHITE.withAlpha(LiquidGlassTones.RIM_MID_ALPHA),
+                    Color.WHITE.withAlpha(LiquidGlassTones.RIM_BOTTOM_ALPHA),
                 ),
-                floatArrayOf(0f, 0.45f, 1f),
+                floatArrayOf(0f, LiquidGlassTones.RIM_MID_STOP, 1f),
                 Shader.TileMode.CLAMP,
             )
         }
@@ -204,8 +204,11 @@ class MiniVolumePillView(
                 0f,
                 0f,
                 height.toFloat(),
-                intArrayOf(Color.WHITE.withAlpha(0.20f), Color.TRANSPARENT),
-                floatArrayOf(0f, 0.55f),
+                intArrayOf(
+                    Color.WHITE.withAlpha(LiquidGlassTones.SHEEN_TOP_ALPHA),
+                    Color.TRANSPARENT,
+                ),
+                floatArrayOf(0f, LiquidGlassTones.SHEEN_END_STOP),
                 Shader.TileMode.CLAMP,
             )
         }

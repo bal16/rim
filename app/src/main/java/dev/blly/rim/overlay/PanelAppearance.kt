@@ -38,23 +38,29 @@ internal fun PanelStyle.appearance(): PanelAppearance =
         // Cross-window blur (FLAG_BLUR_BEHIND) is deliberately not used: Android
         // implements it as a screen-sized layer behind the window, so it blurs
         // the whole display and on some devices swallows touch outside the
-        // panel. Glass is emulated with translucency and a lit rim instead.
+        // panel. Glass is emulated with translucency, subtle grain and a lit rim
+        // instead; translucent styles get a light window dim for contrast.
         PanelStyle.LIQUID_GLASS -> PanelAppearance(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.68f),
+            containerColor = MaterialTheme.colorScheme.surface.copy(
+                alpha = LiquidGlassTones.CONTAINER_ALPHA,
+            ),
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             border = null,
-            // A flat stroke reads as a plain outline; a top-lit gradient reads
-            // as light catching the edge of glass.
+            // A uniformly bright stroke reads as a flat 1dp outline; letting the
+            // highlight fall off sharply down the sides makes light appear to
+            // catch the top edge of glass rather than trace its perimeter.
             rimBrush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.65f),
-                0.45f to Color.White.copy(alpha = 0.08f),
-                1f to Color.White.copy(alpha = 0.28f),
+                0f to Color.White.copy(alpha = LiquidGlassTones.RIM_TOP_ALPHA),
+                LiquidGlassTones.RIM_MID_STOP to Color.White.copy(
+                    alpha = LiquidGlassTones.RIM_MID_ALPHA,
+                ),
+                1f to Color.White.copy(alpha = LiquidGlassTones.RIM_BOTTOM_ALPHA),
             ),
             sheenBrush = Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.18f),
-                0.55f to Color.White.copy(alpha = 0f),
+                0f to Color.White.copy(alpha = LiquidGlassTones.SHEEN_TOP_ALPHA),
+                LiquidGlassTones.SHEEN_END_STOP to Color.White.copy(alpha = 0f),
             ),
             noiseBrush = remember { GlassNoise.brush() },
         )

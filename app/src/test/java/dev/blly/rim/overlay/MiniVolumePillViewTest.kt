@@ -1,6 +1,7 @@
 package dev.blly.rim.overlay
 
 import android.graphics.Canvas
+import android.graphics.Color
 import android.view.View
 import dev.blly.rim.data.PanelStyle
 import org.junit.Assert.assertEquals
@@ -75,5 +76,42 @@ class MiniVolumePillViewTest {
             view.applyStyle(style)
             view.draw(Canvas())
         }
+    }
+
+    @Test
+    fun glassNoise_isDeterministicLowAlphaAndNeutralGrain() {
+        val tile = GlassNoise.tile
+        assertEquals(96, tile.width)
+        assertEquals(96, tile.height)
+        assertEquals(13, GlassNoise.MAX_ALPHA)
+
+        var hasLightGrain = false
+        var hasDarkGrain = false
+        for (y in 0 until tile.height) {
+            for (x in 0 until tile.width) {
+                val pixel = tile.getPixel(x, y)
+                val alpha = Color.alpha(pixel)
+                val shade = Color.red(pixel)
+                assertTrue("grain alpha $alpha exceeded ${GlassNoise.MAX_ALPHA}", alpha <= GlassNoise.MAX_ALPHA)
+                assertEquals(shade, Color.green(pixel))
+                assertEquals(shade, Color.blue(pixel))
+                assertTrue("unexpected grain shade $shade", shade == 0 || shade == 255)
+                if (shade == 255) hasLightGrain = true else hasDarkGrain = true
+            }
+        }
+        assertTrue("white-only grain would read as fog on dark surfaces", hasLightGrain && hasDarkGrain)
+        assertEquals(tile.getPixel(0, 0), GlassNoise.tile.getPixel(0, 0))
+    }
+
+    @Test
+    fun applyStyle_liquidGlass_sharesRimTonesWithComposePanel() {
+        assertEquals(0.68f, LiquidGlassTones.CONTAINER_ALPHA, 0.001f)
+        assertEquals(0.55f, LiquidGlassTones.RIM_TOP_ALPHA, 0.001f)
+        assertEquals(0.04f, LiquidGlassTones.RIM_MID_ALPHA, 0.001f)
+        assertEquals(0.18f, LiquidGlassTones.RIM_BOTTOM_ALPHA, 0.001f)
+
+        val view = laidOutPill()
+        view.applyStyle(PanelStyle.LIQUID_GLASS)
+        assertTrue("liquid glass pill must draw its label", drawnTexts(view).contains("0%"))
     }
 }
