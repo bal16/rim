@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -169,8 +170,9 @@ internal fun openOverlayPermissionSettings(
         try {
             launch(intent)
             return true
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
             // Android Settings actions differ across OEM builds; try the next one.
+            Log.w(TAG, "Settings intent not resolvable: ${intent.action}", e)
         }
     }
     return false
@@ -200,10 +202,14 @@ private fun openNotificationChannelSettings(context: Context) {
 private fun startOverlayService(context: Context) {
     try {
         EdgeOverlayService.start(context)
-    } catch (_: ForegroundServiceStartNotAllowedException) {
+    } catch (e: ForegroundServiceStartNotAllowedException) {
         // Android 12+ can refuse a foreground-service start from the background;
         // the next ON_RESUME retries.
-    } catch (_: SecurityException) {
+        Log.w(TAG, "Foreground overlay service start not allowed from settings", e)
+    } catch (e: SecurityException) {
         // Overlay permission was revoked between the check and the start.
+        Log.w(TAG, "Overlay permission revoked before overlay service start", e)
     }
 }
+
+private const val TAG = "SettingsScreen"

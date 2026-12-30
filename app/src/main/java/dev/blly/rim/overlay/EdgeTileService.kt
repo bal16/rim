@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import dev.blly.rim.R
@@ -60,13 +61,22 @@ open class EdgeTileService : TileService() {
     private suspend fun setEnabled(enabled: Boolean) {
         repository.updateEnabled(enabled)
         if (enabled) {
+            var startFailed = false
             try {
                 EdgeOverlayService.start(this)
-            } catch (_: ForegroundServiceStartNotAllowedException) {
-                // Android 12+ can refuse an FGS start from a background QS tile;
-                // the persisted switch stays on and the next app resume retries.
-            } catch (_: SecurityException) {
+            } catch (e: ForegroundServiceStartNotAllowedException) {
+                // Android 12+ can refuse an FGS start from a background QS tile.
+                Log.w(TAG, "Foreground overlay service start not allowed; tile state may be stale until app resumes", e)
+                startFailed = true
+            } catch (e: SecurityException) {
                 // Overlay permission was revoked between the check and the start.
+                Log.w(TAG, "Overlay permission revoked before overlay service start", e)
+                startFailed = true
+            }
+            if (startFailed) {
+                // Roll back the optimistic write so the tile and stored switch don't
+                // claim the overlay is running when no service was started.
+                repository.updateEnabled(false)
             }
         } else {
             EdgeOverlayService.stop(this)
@@ -128,6 +138,8 @@ open class EdgeTileService : TileService() {
     }
 
     companion object {
+        private const val TAG = "EdgeTileService"
+
         /** Asks SystemUI to call onStartListening() so the tile re-reads settings. */
         fun requestUpdate(context: Context) {
             TileService.requestListeningState(

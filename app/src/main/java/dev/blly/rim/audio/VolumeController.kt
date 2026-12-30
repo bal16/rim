@@ -1,6 +1,7 @@
 package dev.blly.rim.audio
 
 import android.media.AudioManager
+import android.util.Log
 
 /** Narrow seam over [AudioManager] so volume logic can be unit-tested without an Android runtime. */
 internal interface VolumeBackend {
@@ -84,8 +85,9 @@ class VolumeController internal constructor(private val backend: VolumeBackend) 
         try {
             backend.setStreamVolume(stream, target, showSystemUi)
             if (target > min) lastAudibleLevels[stream] = target
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
             // DND can block ringer/notification writes; report the unchanged state instead of crashing.
+            runCatching { Log.w(TAG, "DND blocked volume write for $stream", e) }
         }
         return getStreamState(stream)
     }
@@ -114,5 +116,9 @@ class VolumeController internal constructor(private val backend: VolumeBackend) 
         }
         lastAudibleLevels[stream] = state.current
         return setStreamVolume(stream, state.min)
+    }
+
+    private companion object {
+        private const val TAG = "VolumeController"
     }
 }

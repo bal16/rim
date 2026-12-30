@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import android.util.Log
 import dev.blly.rim.data.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,13 +37,18 @@ class BootReceiver : BroadcastReceiver() {
                 }
                 try {
                     EdgeOverlayService.start(context)
-                } catch (_: ForegroundServiceStartNotAllowedException) {
+                } catch (e: ForegroundServiceStartNotAllowedException) {
                     // Android 12+ can still refuse a background FGS start; the
                     // user simply gets no handle until the app is opened again.
+                    Log.w(TAG, "Boot overlay service start not allowed", e)
                 }
             } finally {
                 pendingResult.finish()
             }
         }
+    }
+
+    private companion object {
+        private const val TAG = "BootReceiver"
     }
 }
