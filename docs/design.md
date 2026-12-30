@@ -45,6 +45,7 @@
 | `handleOpacity` | Float | `0.0f` – `0.60f` | `0.20f` |
 | `dragSensitivityDpPerStep` | Int | `8` – `32` | `16` |
 | `hapticsEnabled` | Boolean | `true` / `false` | `true` |
+| `panelEnabled` | Boolean | `true` / `false` | `true` |
 | `autoDismissMs` | Long | `1500L` – `5000L` | `2500L` |
 | `autoHideInLandscape` | Boolean | `true` / `false` | `true` |
 | `startOnBoot` | Boolean | `true` / `false` | `false` |

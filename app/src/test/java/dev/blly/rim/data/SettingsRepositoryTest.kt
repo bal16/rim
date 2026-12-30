@@ -94,12 +94,23 @@ class SettingsRepositoryTest {
     @Test
     fun booleanUpdaters_persistValues() = runTest {
         repository.updateHapticsEnabled(false)
+        repository.updatePanelEnabled(false)
         repository.updateAutoHideInLandscape(false)
         repository.updateStartOnBoot(true)
 
         val settings = repository.settings.first()
         assertEquals(false, settings.hapticsEnabled)
+        assertEquals(false, settings.panelEnabled)
         assertEquals(false, settings.autoHideInLandscape)
         assertEquals(true, settings.startOnBoot)
+    }
+
+    @Test
+    fun updatePanelEnabled_roundTripsBothValues() = runTest {
+        repository.updatePanelEnabled(false)
+        assertEquals(false, repository.settings.first().panelEnabled)
+
+        repository.updatePanelEnabled(true)
+        assertEquals(true, repository.settings.first().panelEnabled)
     }
 }

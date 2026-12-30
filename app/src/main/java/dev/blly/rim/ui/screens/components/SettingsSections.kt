@@ -42,7 +42,9 @@ internal fun PermissionSection(
 internal fun EdgeVolumeSection(
     isEffectivelyActive: Boolean,
     hasOverlayPermission: Boolean,
+    panelEnabled: Boolean,
     onToggleEnabled: (Boolean) -> Unit,
+    onPanelEnabledChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     SectionCard(
@@ -54,6 +56,12 @@ internal fun EdgeVolumeSection(
             checked = isEffectivelyActive,
             onCheckedChange = onToggleEnabled,
             enabled = hasOverlayPermission,
+        )
+        SwitchRow(
+            title = "Floating Volume Panel",
+            checked = panelEnabled,
+            onCheckedChange = onPanelEnabledChange,
+            supportingText = "Show the panel when tapping the edge handle",
         )
         if (!hasOverlayPermission) {
             Text(

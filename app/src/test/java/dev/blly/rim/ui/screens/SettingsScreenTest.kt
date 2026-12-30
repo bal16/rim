@@ -4,12 +4,15 @@ import android.provider.Settings
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import dev.blly.rim.data.EdgeSettings
 import dev.blly.rim.data.SettingsRepository
 import dev.blly.rim.overlay.EdgeOverlayService
 import dev.blly.rim.ui.MainActivity
@@ -58,13 +61,18 @@ class SettingsScreenTest {
     private fun resetPermissionAndEnabled() {
         ShadowSettings.setCanDrawOverlays(false)
         runBlocking {
-            SettingsRepository.create(RuntimeEnvironment.getApplication()).updateEnabled(false)
+            SettingsRepository.create(RuntimeEnvironment.getApplication()).apply {
+                updateEnabled(false)
+                updatePanelEnabled(EdgeSettings.DEFAULT_PANEL_ENABLED)
+            }
         }
     }
 
-    private fun enabledInDataStore(): Boolean = runBlocking {
-        SettingsRepository.create(composeRule.activity.applicationContext).settings.first().enabled
+    private fun settingsInDataStore(): EdgeSettings = runBlocking {
+        SettingsRepository.create(composeRule.activity.applicationContext).settings.first()
     }
+
+    private fun enabledInDataStore(): Boolean = settingsInDataStore().enabled
 
     private fun awaitEnabled(expected: Boolean, timeoutMs: Long = 5000): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -156,5 +164,20 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Granted").assertExists()
         composeRule.onNodeWithText("Inactive").assertExists()
         assertFalse(enabledInDataStore())
+    }
+
+    @Test
+    fun floatingVolumePanelSwitch_reflectsPersistedSetting() {
+        composeRule.onNodeWithText("Floating Volume Panel").assertExists()
+        // Second toggleable in composition order is the Floating Volume Panel switch.
+        composeRule.onAllNodes(isToggleable())[1].assertIsOn()
+
+        runBlocking {
+            SettingsRepository.create(composeRule.activity.applicationContext)
+                .updatePanelEnabled(false)
+        }
+        composeRule.waitForIdle()
+        composeRule.onAllNodes(isToggleable())[1].assertIsOff()
+        assertFalse(settingsInDataStore().panelEnabled)
     }
 }

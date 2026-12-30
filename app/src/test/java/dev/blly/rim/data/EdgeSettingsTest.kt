@@ -20,6 +20,7 @@ class EdgeSettingsTest {
         assertEquals(0.20f, settings.handleOpacity, 0.0001f)
         assertEquals(16, settings.dragSensitivityDpPerStep)
         assertEquals(true, settings.hapticsEnabled)
+        assertEquals(true, settings.panelEnabled)
         assertEquals(2500L, settings.autoDismissMs)
         assertEquals(true, settings.autoHideInLandscape)
         assertEquals(false, settings.startOnBoot)
@@ -60,6 +61,7 @@ class EdgeSettingsTest {
             handleOpacity = 0.4f,
             dragSensitivityDpPerStep = 24,
             hapticsEnabled = false,
+            panelEnabled = false,
             autoDismissMs = 3000L,
             autoHideInLandscape = false,
             startOnBoot = true,

@@ -81,6 +81,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     suspend fun updateHapticsEnabled(enabled: Boolean) =
         write(PreferenceKeys.HAPTICS_ENABLED, enabled)
 
+    suspend fun updatePanelEnabled(enabled: Boolean) =
+        write(PreferenceKeys.PANEL_ENABLED, enabled)
+
     suspend fun updateAutoDismissMs(dismissMs: Long) = write(
         PreferenceKeys.AUTO_DISMISS_MS,
         dismissMs.coerceIn(EdgeSettings.AUTO_DISMISS_MS_MIN, EdgeSettings.AUTO_DISMISS_MS_MAX),
@@ -113,6 +116,7 @@ private object PreferenceKeys {
     val HANDLE_OPACITY = floatPreferencesKey("handle_opacity")
     val DRAG_SENSITIVITY_DP_PER_STEP = intPreferencesKey("drag_sensitivity_dp_per_step")
     val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+    val PANEL_ENABLED = booleanPreferencesKey("panel_enabled")
     val AUTO_DISMISS_MS = longPreferencesKey("auto_dismiss_ms")
     val AUTO_HIDE_IN_LANDSCAPE = booleanPreferencesKey("auto_hide_in_landscape")
     val START_ON_BOOT = booleanPreferencesKey("start_on_boot")
@@ -135,6 +139,9 @@ private fun Preferences.toEdgeSettings(): EdgeSettings = EdgeSettings(
         ?: EdgeSettings.DEFAULT_DRAG_SENSITIVITY_DP_PER_STEP,
     hapticsEnabled = this[PreferenceKeys.HAPTICS_ENABLED]
         ?: EdgeSettings.DEFAULT_HAPTICS_ENABLED,
+    // Additive key: existing installations without it keep the panel enabled.
+    panelEnabled = this[PreferenceKeys.PANEL_ENABLED]
+        ?: EdgeSettings.DEFAULT_PANEL_ENABLED,
     autoDismissMs = this[PreferenceKeys.AUTO_DISMISS_MS]
         ?: EdgeSettings.DEFAULT_AUTO_DISMISS_MS,
     autoHideInLandscape = this[PreferenceKeys.AUTO_HIDE_IN_LANDSCAPE]

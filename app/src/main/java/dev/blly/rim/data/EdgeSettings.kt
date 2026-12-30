@@ -17,6 +17,7 @@ data class EdgeSettings(
     val handleOpacity: Float = DEFAULT_HANDLE_OPACITY,
     val dragSensitivityDpPerStep: Int = DEFAULT_DRAG_SENSITIVITY_DP_PER_STEP,
     val hapticsEnabled: Boolean = DEFAULT_HAPTICS_ENABLED,
+    val panelEnabled: Boolean = DEFAULT_PANEL_ENABLED,
     val autoDismissMs: Long = DEFAULT_AUTO_DISMISS_MS,
     val autoHideInLandscape: Boolean = DEFAULT_AUTO_HIDE_IN_LANDSCAPE,
     val startOnBoot: Boolean = DEFAULT_START_ON_BOOT,
@@ -62,6 +63,7 @@ data class EdgeSettings(
         const val DEFAULT_HANDLE_OPACITY = 0.20f
         const val DEFAULT_DRAG_SENSITIVITY_DP_PER_STEP = 16
         const val DEFAULT_HAPTICS_ENABLED = true
+        const val DEFAULT_PANEL_ENABLED = true
         const val DEFAULT_AUTO_DISMISS_MS = 2500L
         const val DEFAULT_AUTO_HIDE_IN_LANDSCAPE = true
         const val DEFAULT_START_ON_BOOT = false

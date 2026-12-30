@@ -92,6 +92,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 if (enabled) startOverlayService(context) else EdgeOverlayService.stop(context)
             }
         },
+        onPanelEnabledChange = { enabled ->
+            scope.launch { repository.updatePanelEnabled(enabled) }
+        },
         onSelectEdgeSide = { side -> scope.launch { repository.updateEdgeSide(side) } },
         onSelectHandleStyle = { style -> scope.launch { repository.updateHandleStyle(style) } },
         onSelectPanelStyle = { style -> scope.launch { repository.updatePanelStyle(style) } },

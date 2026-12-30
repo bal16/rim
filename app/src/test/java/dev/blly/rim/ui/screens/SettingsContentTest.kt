@@ -3,6 +3,7 @@ package dev.blly.rim.ui.screens
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -37,6 +38,7 @@ class SettingsContentTest {
     private class Captures {
         var grantRequested = false
         var enabled: Boolean? = null
+        var panelEnabled: Boolean? = null
         var edgeSide: EdgeSide? = null
         var handleStyle: HandleStyle? = null
         var panelStyle: PanelStyle? = null
@@ -61,6 +63,7 @@ class SettingsContentTest {
                     hasOverlayPermission = hasOverlayPermission,
                     onRequestOverlayPermission = { captures.grantRequested = true },
                     onToggleEnabled = { captures.enabled = it },
+                    onPanelEnabledChange = { captures.panelEnabled = it },
                     onSelectEdgeSide = { captures.edgeSide = it },
                     onSelectHandleStyle = { captures.handleStyle = it },
                     onSelectPanelStyle = { captures.panelStyle = it },
@@ -112,23 +115,28 @@ class SettingsContentTest {
         setContent(EdgeSettings(), hasOverlayPermission = true, captures)
         val scrollable = composeRule.onNode(hasScrollAction())
 
-        // The only toggleable nodes are the 4 switches, in composition
-        // order: Enable, Haptics, Auto-Hide, Start-on-Boot. (Segmented
-        // buttons are selectable, not toggleable.)
+        // The only toggleable nodes are the 5 switches, in composition
+        // order: Enable, Floating Volume Panel, Haptics, Auto-Hide, Start-on-Boot.
+        // (Segmented buttons are selectable, not toggleable.)
         scrollable.performScrollToNode(hasText("Enable Edge Volume"))
         composeRule.onAllNodes(isToggleable())[0].performClick()
         assertEquals(true, captures.enabled)
 
-        scrollable.performScrollToNode(hasText("Haptic Feedback"))
+        scrollable.performScrollToNode(hasText("Floating Volume Panel"))
+        composeRule.onNodeWithText("Show the panel when tapping the edge handle").assertExists()
         composeRule.onAllNodes(isToggleable())[1].performClick()
+        assertEquals(false, captures.panelEnabled)
+
+        scrollable.performScrollToNode(hasText("Haptic Feedback"))
+        composeRule.onAllNodes(isToggleable())[2].performClick()
         assertEquals(false, captures.haptics)
 
         scrollable.performScrollToNode(hasText("Auto-Hide in Landscape"))
-        composeRule.onAllNodes(isToggleable())[2].performClick()
+        composeRule.onAllNodes(isToggleable())[3].performClick()
         assertEquals(false, captures.autoHideLandscape)
 
         scrollable.performScrollToNode(hasText("Start on Boot"))
-        composeRule.onAllNodes(isToggleable())[3].performClick()
+        composeRule.onAllNodes(isToggleable())[4].performClick()
         assertEquals(true, captures.startOnBoot)
 
         // Click via the OnClick semantics action of the merged label node
@@ -168,6 +176,14 @@ class SettingsContentTest {
         // must snap back to whole 500 ms increments.
         sliders[5].performSemanticsAction(SemanticsActions.SetProgress) { it(3000f) }
         assertEquals(3000L, captures.autoDismissMs)
+    }
+
+    @Test
+    fun floatingVolumePanelSwitch_reflectsPersistedState() {
+        setContent(EdgeSettings(panelEnabled = false), hasOverlayPermission = true, Captures())
+
+        composeRule.onNodeWithText("Floating Volume Panel").assertExists()
+        composeRule.onAllNodes(isToggleable())[1].assertIsOff()
     }
 
     private companion object {

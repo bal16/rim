@@ -34,6 +34,7 @@ fun SettingsContent(
     hasOverlayPermission: Boolean,
     onRequestOverlayPermission: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
+    onPanelEnabledChange: (Boolean) -> Unit,
     onSelectEdgeSide: (EdgeSide) -> Unit,
     onSelectHandleStyle: (HandleStyle) -> Unit,
     onSelectPanelStyle: (PanelStyle) -> Unit,
@@ -67,7 +68,9 @@ fun SettingsContent(
             EdgeVolumeSection(
                 isEffectivelyActive = isEffectivelyActive,
                 hasOverlayPermission = hasOverlayPermission,
+                panelEnabled = settings.panelEnabled,
                 onToggleEnabled = onToggleEnabled,
+                onPanelEnabledChange = onPanelEnabledChange,
             )
             HandleCustomizationSection(
                 settings = settings,
@@ -101,6 +104,7 @@ private fun SettingsContentPreview() {
             hasOverlayPermission = true,
             onRequestOverlayPermission = {},
             onToggleEnabled = {},
+            onPanelEnabledChange = {},
             onSelectEdgeSide = {},
             onSelectHandleStyle = {},
             onSelectPanelStyle = {},
