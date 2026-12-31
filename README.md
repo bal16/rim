@@ -42,6 +42,19 @@ Trying Rim? Your feedback helps validate the 1.0 release across devices. Please 
 
 ---
 
+## Updates
+
+Rim stays completely offline and cannot update itself. Use
+[Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases and
+install updates over the existing signed app:
+
+1. Install Obtainium once and allow it to install unknown apps.
+2. Add `https://github.com/bal16/rim` and set the APK regex filter to
+   `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` (excludes `-debug.apk`).
+3. New releases then download and install over the existing app, keeping your
+   settings. Manual download from GitHub Releases and `SHA256SUMS`
+   verification remain available as a fallback.
+
 ## User Guide
 
 See [docs/user-guide.md](docs/user-guide.md) for installation, first-run

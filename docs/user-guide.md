@@ -19,9 +19,41 @@ handle and floating volume panel. It works without root, Shizuku, ADB, or an
    manager if Android asks.
 3. Launch **Rim** from the app drawer.
 
-To update later, install a newer signed APK over the existing one. Settings are
-kept as long as the APK is signed with the same key. A different signing key
-requires uninstalling the old app first, which also clears its settings.
+Settings are kept when a newer signed APK is installed over the existing app,
+as long as it is signed with the same key. A different signing key requires
+uninstalling the old app first, which also clears its settings.
+
+## Updates
+
+Rim does not request network access, so it cannot download updates itself.
+The recommended way to stay updated is [Obtainium](https://github.com/ImranR98/Obtainium),
+an open-source external updater that checks GitHub Releases and drives
+Android's installer.
+
+### Set up Obtainium (once)
+
+1. Install Obtainium from its GitHub releases page (or F-Droid/IzzyOnDroid).
+2. Allow Obtainium to **install unknown apps** when Android asks, and allow
+   notifications so you see update alerts.
+3. Open Obtainium, tap **Add App**, and enter the repo URL
+   `https://github.com/bal16/rim`.
+4. In the app's settings, set **Filter APKs by Regular Expression** to
+   `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` so only signed release APKs are picked
+   (never `-debug.apk`).
+5. Keep **Track-Only** off. Optionally turn on background checks or automatic
+   updates for Rim.
+
+When Rim publishes a new release, Obtainium detects it, downloads
+`rim-<version>.apk`, and opens Android's installer. Because releases are
+signed with the same key, installing over the old version keeps your settings
+and permissions. Android may still ask you to confirm the installation.
+
+### Manual update fallback
+
+1. Download the latest signed `rim-<version>.apk` from GitHub Releases. Do not
+   use `-debug.apk`; it cannot update a signed install.
+2. Optionally verify the download against `SHA256SUMS` from the same release.
+3. Open the APK and install it over the existing Rim.
 
 ## First Run
 
@@ -164,6 +196,14 @@ enabled and the overlay permission is granted.
 **A banking app still complains about overlays**
 - Most apps hide overlays automatically. If a specific app still restricts them,
   turn **Enable Edge Volume** off while using that app.
+
+**Obtainium does not offer an update**
+- Confirm the asset regex is `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` and the source
+  URL is `https://github.com/bal16/rim`.
+- Make sure the release is marked latest on GitHub and Obtainium has permission
+  to install unknown apps.
+- `-debug.apk` builds use a different signing key and cannot update a signed
+  installation; install the signed release APK instead.
 
 **Volume changes do not appear in the panel**
 - Make sure Rim is enabled and the service is running; reopen Rim to restart it.
