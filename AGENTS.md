@@ -65,6 +65,7 @@ app/src/main/java/dev/blly/rim/
 
 ## Release Convention
 - `versionCode` and `versionName` in `app/build.gradle.kts` are the single source of truth; do not bump them unless the task is an explicit release.
+- `versionName` is semver `X.Y.Z`. Derive `versionCode` deterministically as `MAJOR * 10000 + MINOR * 100 + PATCH` (e.g. `0.2.1 -> 201`, `1.0.0 -> 10000`). Do not pick `versionCode` manually; compute it from `versionName` to avoid release races. Legacy sequential codes `1..5` (used through `0.2.1`) remain as-is; the next release must use the formula.
 - Tag releases as `vX.Y.Z`; `.github/workflows/release.yml` fails if the tag does not match `versionName`.
 - Use a release commit `chore(release): bump version to X.Y.Z` whose body contains the curated user-facing summary (highlights, upgrade/install notes). The release workflow prepends that commit body to the generated changelog, so keep the body free of internal-only detail.
 - `cliff.toml` intentionally includes only `feat`, `fix`, and `perf` commits in generated release notes; internal types (`docs`, `test`, `refactor`, `build`, `ci`, `chore`) are skipped.
