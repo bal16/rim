@@ -44,12 +44,16 @@ Trying Rim? Your feedback helps validate the 1.0 release across devices. Please 
 
 ## Updates
 
-Rim stays completely offline and cannot update itself. Use
-[Obtainium](https://github.com/ImranR98/Obtainium) to track GitHub Releases and
-install updates over the existing signed app:
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.blly.rim%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbal16%2Frim%22%2C%22author%22%3A%22bal16%22%2C%22name%22%3A%22Rim%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Erim-%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D"><img src="docs/assets/obtainium-badge.png" alt="Get it on Obtainium" height="48"></a>
+
+Tap the badge to add Rim to [Obtainium](https://github.com/ImranR98/Obtainium)
+with the repo URL and signed-APK filter pre-filled (opens Obtainium's
+confirmation screen; Obtainium must already be installed). Rim itself stays
+completely offline and cannot update itself.
 
 1. Install Obtainium once and allow it to install unknown apps.
-2. Add `https://github.com/bal16/rim` and set the APK regex filter to
+2. Either tap the badge above, or in Obtainium tap **Add App** and add
+   `https://github.com/bal16/rim` with APK regex filter
    `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` (excludes `-debug.apk`).
 3. New releases then download and install over the existing app, keeping your
    settings. Manual download from GitHub Releases and `SHA256SUMS`

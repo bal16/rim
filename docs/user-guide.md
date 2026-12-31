@@ -32,15 +32,21 @@ Android's installer.
 
 ### Set up Obtainium (once)
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22dev.blly.rim%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbal16%2Frim%22%2C%22author%22%3A%22bal16%22%2C%22name%22%3A%22Rim%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22%5Erim-%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.%5B0-9%5D%2B%5C%5C%5C%5C.apk%24%5C%22%7D%22%7D"><img src="assets/obtainium-badge.png" alt="Get it on Obtainium" height="52"></a>
+
 1. Install Obtainium from its GitHub releases page (or F-Droid/IzzyOnDroid).
 2. Allow Obtainium to **install unknown apps** when Android asks, and allow
    notifications so you see update alerts.
-3. Open Obtainium, tap **Add App**, and enter the repo URL
-   `https://github.com/bal16/rim`.
-4. In the app's settings, set **Filter APKs by Regular Expression** to
-   `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` so only signed release APKs are picked
-   (never `-debug.apk`).
-5. Keep **Track-Only** off. Optionally turn on background checks or automatic
+3. Tap the **Get it on Obtainium** badge above, or open Obtainium, tap
+   **Add App**, and enter the repo URL `https://github.com/bal16/rim`.
+   - The badge opens Obtainium's confirmation screen with the repo URL and
+     `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` APK filter already filled in.
+     Obtainium must already be installed; the redirect page offers a download
+     link otherwise.
+   - If adding manually, set **Filter APKs by Regular Expression** to
+     `^rim-[0-9]+\.[0-9]+\.[0-9]+\.apk$` so only signed release APKs are
+     picked (never `-debug.apk`).
+4. Keep **Track-Only** off. Optionally turn on background checks or automatic
    updates for Rim.
 
 When Rim publishes a new release, Obtainium detects it, downloads
