@@ -89,6 +89,7 @@ jobs:
       - name: Compose release notes
         env:
           CLIFF_NOTES: ${{ steps.cliff.outputs.content }}
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
         run: |
           RELEASE_COMMIT="$(git rev-parse "${GITHUB_REF_NAME}^{commit}")"
           RELEASE_SUMMARY="$(git log -1 --format=%b "$RELEASE_COMMIT")"
@@ -97,6 +98,9 @@ jobs:
               printf '%s\n\n---\n\n' "$RELEASE_SUMMARY"
             fi
             printf '%s\n' "$CLIFF_NOTES"
+            printf '\n---\n\n## Beta Feedback\n\n'
+            printf 'Trying Rim v%s? Your feedback helps validate the 1.0 release across devices. ' "$RELEASE_VERSION"
+            printf 'Please fill in the [7-day beta feedback form](https://forms.gle/vMvxJpMUAx3nYSSN6) (about 5–8 minutes, voluntary).\n'
           } > release-notes.md
 
       - name: Publish GitHub Release
